@@ -1541,9 +1541,14 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   /* ZIP base name: 歌名-KEY (major = root only, minor = root + "m");
      empty song name falls back to a language-aware prefix + timestamp
      (zh: 和弦图-日期时间, en: chords-datetime) */
-  function zipBaseName(){
-    var song = document.getElementById("songName").value.trim()
+  /* Song name with filename-illegal characters cleaned the same way for
+     every download (ZIP and project JSON); "" when the field is empty. */
+  function cleanSongName(){
+    return document.getElementById("songName").value.trim()
       .replace(/[\\\/:*?"<>|]/g, "_").trim();
+  }
+  function zipBaseName(){
+    var song = cleanSongName();
     if (!song) return t("zipFallbackPrefix") + projectStamp();
     return song + "-" + batchKeyState.root + (batchKeyState.mode === "minor" ? "m" : "");
   }
@@ -2903,7 +2908,10 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
         };
       })
     };
-    var fname = t("projectFilePrefix") + projectStamp() + ".json";
+    /* File name: the song name when one is filled in (cleaned like the ZIP
+       name), otherwise the default prefix + timestamp. */
+    var songName = cleanSongName();
+    var fname = songName ? songName + ".json" : t("projectFilePrefix") + projectStamp() + ".json";
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
