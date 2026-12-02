@@ -328,7 +328,15 @@
           <input class="name-input" id="lookupInput" type="text" autocomplete="off" spellcheck="false" placeholder="如 Cmaj7、F#m7b5、Eb9、G/B" aria-label="输入和弦名查找把位" data-i18n-ph="lookupPh" data-i18n-aria="lookupAria" />
           <button type="button" class="btn-lookup" id="lookupBtn" data-i18n-t="lookupBtn">查找把位</button>
         </div>
-        <p class="hint" data-i18n-t="lookupSupport">支持大三、m、7、maj7、m7、9、11、13、6、add9、sus4、sus2、dim、dim7、aug、m7b5、7b5、9b5、7b9、7#9、7sus4、9sus4、m11、mmaj9、9#11、alt、aug7、aug9 和 / 低音转位等常见写法。</p>
+        <div class="mode-row" style="margin-top:12px;margin-bottom:6px">
+          <span class="mode-label" data-i18n-t="notationLabel">记法</span>
+          <div class="seg" role="group" aria-label="和弦名记法（只影响含 - 的名字）" data-i18n-aria="notationGroup">
+            <button type="button" id="notationStandard" aria-pressed="true" data-i18n-t="notationStandard">常规</button>
+            <button type="button" id="notationJazz" aria-pressed="false" data-i18n-t="notationJazz">爵士（Real Book）</button>
+          </div>
+        </div>
+        <p class="hint" style="margin:0 0 10px" data-i18n-t="notationHint">只影响含「-」的和弦名：常规记法里 D- = Ddim、D-7 = Ddim7（与 D+ = 增和弦对称）；爵士记法里「-」是小调记号，D- = Dm、D-7 = Dm7、D-maj7 = Dm(maj7)。图上始终显示你输入的原名，查找与批量解析都按此记法。</p>
+        <p class="hint" data-i18n-t="lookupSupport">支持大三、m、7、maj7、m7、9、11、13、6、add9、sus4、sus2、dim、dim7、aug、m7b5、7b5、9b5、7b9、7#9、7sus4、9sus4、m11、mmaj9、9#11、7#11、alt、7alt、aug7、aug9 和 / 低音转位等常见写法；Maj7、min7、ø7、7(b9) 这类变体拼写和裸 +（增）记号也认；「-」的含义按上面的「记法」设置解析；升降号写在根音前面也认（#F 按 F# 出图、显示也作 F#）。</p>
         <p class="lookup-err" id="lookupErr" role="alert"></p>
         <p class="results-title" id="lookupTitle"></p>
         <div class="voicing-grid" id="lookupResults"></div>
@@ -523,6 +531,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   var inkState = "white";        /* 图样颜色：white 白色 / black 黑色（单张与批量共用） */
   var labelMode = "none";        /* 圆点标注：none 不标注 / finger 手指编号 / note 音名 / degree 音程（主预览与导出共用，缩略图不带标注） */
   var voicingPref = "open";      /* 把位偏好：open 开放和弦为主 / closed 封闭和弦为主 */
+  var notationMode = "standard"; /* 「-」记法：standard 常规（- = dim、-7 = dim7）/ jazz 爵士 Real Book（- = m）；只影响含「-」的和弦名解析，查找与批量共用，存进工程文件 */
   var batchKeyState = { root:"C", mode:"major" };  /* 批量打包用的歌曲 KEY */
   function inkHex(){ return inkState === "black" ? "#000000" : "#ffffff"; }
   /* ============ i18n: zh / en. Static copy lives in the HTML with
@@ -630,7 +639,12 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       lookupPh: "e.g. Cmaj7, F#m7b5, Eb9, G/B",
       lookupAria: "Type a chord name to find voicings",
       lookupBtn: "Find voicings",
-      lookupSupport: "Supports the common spellings: major, m, 7, maj7, m7, 9, 11, 13, 6, add9, sus4, sus2, dim, dim7, aug, m7b5, 7b5, 9b5, 7b9, 7#9, 7sus4, 9sus4, m11, mmaj9, 9#11, alt, aug7, aug9, and slash-chord inversions ( / bass note).",
+      lookupSupport: "Supports the common spellings: major, m, 7, maj7, m7, 9, 11, 13, 6, add9, sus4, sus2, dim, dim7, aug, m7b5, 7b5, 9b5, 7b9, 7#9, 7sus4, 9sus4, m11, mmaj9, 9#11, 7#11, alt, 7alt, aug7, aug9, and slash-chord inversions ( / bass note). Variant spellings such as Maj7, min7, ø7 and 7(b9) work too, as does a bare + (aug); what '-' means follows the Notation setting above. An accidental may also precede the root — #F is read, and shown, as F#.",
+      notationLabel: "Notation",
+      notationGroup: "Chord-name notation (affects only names containing '-')",
+      notationStandard: "Standard",
+      notationJazz: "Jazz (Real Book)",
+      notationHint: "Only affects names containing '-': Standard reads D- as Ddim and D-7 as Ddim7 (mirroring D+ = aug); Jazz (Real Book) treats '-' as the minor sign — D- = Dm, D-7 = Dm7, D-maj7 = Dm(maj7). Diagrams always show the name exactly as you typed it, and the setting applies to both lookup and batch parsing.",
       secSettings: "Chord settings",
       settingsTitle: "Chord settings",
       chordNameLabel: "Chord name (shown at the top of the diagram)",
@@ -1498,13 +1512,15 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     "add9": qDef([0,4,7,2]), "madd9": qDef([0,3,7,2]),
     "dim": qDef([0,3,6]), "dim7": qDef([0,3,6,9]),
     "m7b5": qDef([0,3,6,10]),
-    "aug": qDef([0,4,8]), "+": qDef([0,4,8]), "7#5": qDef([0,4,8,10]), "maj7#5": qDef([0,4,8,11]),
+    "aug": qDef([0,4,8]), "+": qDef([0,4,8]), "#5": qDef([0,4,8]), "7#5": qDef([0,4,8,10]), "maj7#5": qDef([0,4,8,11]),
     "sus4": qDef([0,5,7]), "sus": qDef([0,5,7]), "sus2": qDef([0,2,7]),
     "7sus4": qDef([0,5,7,10]), "7sus": qDef([0,5,7,10]), "9sus4": qDef([0,5,7,10,2]),
     "7b9": qDef([0,4,7,10,1]), "7#9": qDef([0,4,7,10,3]),
     "7b5": qDef([0,4,6,10]), "9b5": qDef([0,4,6,10,2]),
     "m11": qDef([0,3,7,10,2,5], [0,3,10,2,5]), "mmaj9": qDef([0,3,7,11,2]),
-    "9#11": qDef([0,4,7,10,2,6], [0,4,10,2,6]),
+    "9#11": qDef([0,4,7,10,2,6], [0,4,10,2,6]), "7#11": qDef([0,4,7,10,6], [0,4,10,6]),
+    "maj11": qDef([0,4,7,11,2,5], [0,4,11,5]), "maj13": qDef([0,4,7,11,2,5,9], [0,4,11,9]),
+    "mmaj11": qDef([0,3,7,11,2,5], [0,3,11,5]),
     "alt": qDef([0,4,10,1,3,6,8], [0,4,10]),
     "aug7": qDef([0,4,8,10]), "aug9": qDef([0,4,8,10,2])
   };
@@ -1521,17 +1537,54 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     if (q === "M7") q = "maj7";
     else if (q === "M9") q = "maj9";
     else if (/^M\d/.test(q)) q = "maj" + q.slice(1);
+    /* 乐手通用写法 → 本页规范性质的别名归一（只改内部解析，图上与文件名
+       仍显示用户输入的原名）：Maj 大小写（CMaj7 此前不通、只有 CM7 通）、
+       min 全拼（Cmin7）、7alt（乐手标准写法，库里作 alt）、9sus、
+       字母 o 代 °（Co / Co7） */
+    else if (/^Maj/.test(q)) q = "maj" + q.slice(3);
+    else if (/^mMaj/.test(q)) q = "mmaj" + q.slice(4);
+    else if (/^min/.test(q)) q = "m" + q.slice(3);
+    if (q === "7alt") q = "alt";
+    else if (q === "9sus") q = "9sus4";
+    else if (q === "o") q = "dim";
+    else if (q === "o7") q = "dim7";
+    /* 含「-」的名字按全局「记法」设置解析（notationMode，在「打名字找
+       和弦」板块切换，对查找与批量都生效）：常规记法 - = dim、-7 = dim7
+       （与 + = aug 对称）；爵士（Real Book）记法里「-」是 m 的替身，整段
+       换成 m 后走原有小调路径（- → m、-7 → m7、-6 → m6、-maj7 → mmaj7） */
+    if (q.charAt(0) === "-"){
+      if (notationMode === "jazz") q = "m" + q.slice(1);
+      else if (q === "-") q = "dim";
+      else if (q === "-7") q = "dim7";
+    }
     var def = QUALITIES[q];
     if (!def) return null;
     return { rootPc: notePc(m[1], m[2]), def: def,
       rootName: m[1] + (m[2] || ""), rootLetter: m[1], quality: q };
+  }
+  /* 升降号前置的纠错规范化（常开、无开关）：#F = F#、bE = Eb，转位低音
+     同理（C/#F = C/F#）。只认「记号 + 大写根音字母」的组合：Bb 这类后置
+     写法、bm7 这类小写根音、be 这类非法开头都不受影响。parseChord 内部
+     用它保证能解析；canonicalChordName 供查找 / 批量 / 工程打开把显示名
+     与导出文件名一并规范化成标准拼写（这类纠错显示规范形、不是原样） */
+  function fixPrefixAccidentals(s){
+    return s.replace(/^#([A-G])/, "$1#").replace(/^b([A-G])/, "$1b")
+      .replace(/\/#([A-G])$/, "/$1#").replace(/\/b([A-G])$/, "/$1b");
+  }
+  function canonicalChordName(raw){
+    var t = String(raw || "").trim();
+    var s = t.replace(/\s+/g, "").replace(/♯/g, "#").replace(/♭/g, "b");
+    var fixed = fixPrefixAccidentals(s);
+    return fixed !== s ? fixed : t;
   }
   function parseChord(raw){
     if (!raw) return null;
     var s = String(raw).trim().replace(/\s+/g, "")
       .replace(/♯/g, "#").replace(/♭/g, "b")
       .replace(/△/g, "maj").replace(/Δ/g, "maj")
-      .replace(/ø/g, "m7b5").replace(/°/g, "dim");
+      .replace(/ø7/g, "m7b5").replace(/ø/g, "m7b5").replace(/°/g, "dim")
+      .replace(/[()]/g, "");
+    s = fixPrefixAccidentals(s);
     if (!s) return null;
     s = s.charAt(0).toUpperCase() + s.slice(1);
     var bassPc = null, main = s;
@@ -1580,7 +1633,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
 
   /* 本页性质写法 → chords-db 的 suffix（按库里实际有的对齐；
      裸 sus 按 sus4；7#5 与 aug7 同音取 aug7；9sus4 库里没有对应 suffix、
-     不映射——由 dbVoicings 的同音异名等价层按 ♭VII/X 转位别名借用把位） */
+     不映射——由 dbVoicings 的同音异名等价层按 ♭VII/X 转位别名借用把位；
+     7#11 库里也没有、借 9#11 条目——#11 属和弦的真人把位本就含 9 音） */
   var QUALITY_TO_DB = {
     "": "major", "maj": "major", "m": "minor", "min": "minor", "5": "5",
     "6": "6", "m6": "m6", "6/9": "69", "69": "69", "m6/9": "m69",
@@ -1588,12 +1642,13 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     "9": "9", "maj9": "maj9", "m9": "m9", "11": "11", "13": "13",
     "add9": "add9", "madd9": "madd9",
     "dim": "dim", "dim7": "dim7", "m7b5": "m7b5",
-    "aug": "aug", "+": "aug", "7#5": "aug7", "maj7#5": "maj7#5",
+    "aug": "aug", "+": "aug", "#5": "aug", "7#5": "aug7", "maj7#5": "maj7#5",
     "sus4": "sus4", "sus": "sus4", "sus2": "sus2",
     "7sus4": "7sus4", "7sus": "7sus4",
     "7b9": "7b9", "7#9": "7#9",
     "7b5": "7b5", "9b5": "9b5", "m11": "m11", "mmaj9": "mmaj9",
-    "9#11": "9#11", "alt": "alt", "aug7": "aug7", "aug9": "aug9"
+    "9#11": "9#11", "7#11": "9#11", "alt": "alt", "aug7": "aug7", "aug9": "aug9",
+    "maj11": "maj11", "maj13": "maj13", "mmaj11": "mmaj11"
   };
 
   /* 库里的指法数字校验：按弦必须有 1–4、空弦/闷音必须为 0；
@@ -1610,13 +1665,31 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     return ok ? out : autoFingers(frets);
   }
 
+  /* 库自带指法是否自洽：按弦都有 1–4 指、空弦/闷音为 0、同一根手指不跨
+     两个品格。自洽时这条把位的人手按法已被库本身证明，可弹过滤的
+     「不同品格数」启发式不再适用（见 isPlayableFrets 第 2 条） */
+  function dbFingeringConsistent(frets, dbFingers){
+    if (!dbFingers) return false;
+    var byFinger = {};
+    for (var s = 0; s < 6; s++){
+      var f = frets[s], d = dbFingers[s];
+      if (f === null || f === 0){ if (d !== 0) return false; continue; }
+      if (!(d >= 1 && d <= 4)) return false;
+      if (byFinger[d] !== undefined && byFinger[d] !== f) return false;
+      byFinger[d] = f;
+    }
+    return true;
+  }
+
   /* 可弹兜底过滤（只用于剔除 chords-db 里个别明显按不了的坏条目，
      不是生成器）：社区库数据偶有错误条目，满足任一条件即剔除——
      1) 跨度：最高品与最低品之差 > 4；最低品在 3 品及以内时 > 3
      2) 手指数：按弦用到的不同品格数 > 4；等于 4 时最低品格不足 2 根弦
-        同按（没有可横按的余量，等于需要第 5 根手指）
+        同按（没有可横按的余量，等于需要第 5 根手指）——但库自带指法
+        自洽时以库指法为准、不按这条剔除：该启发式曾把 Ab 的两条 alt
+        把位全部误杀，而它们按库指法（4/3/1/2 四指各就其位）本就能弹
      3) 发声弦之间夹着的闷音 > 1 根 */
-  function isPlayableFrets(frets){
+  function isPlayableFrets(frets, dbFingers){
     var pressed = [], sounding = [], s, f;
     for (s = 0; s < 6; s++){
       f = frets[s];
@@ -1632,7 +1705,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       if (pressed[i] === mn) minFretCount++;
     }
     if (distinctCount > 4) return false;
-    if (distinctCount === 4 && minFretCount < 2) return false;
+    if (distinctCount === 4 && minFretCount < 2 && !dbFingeringConsistent(frets, dbFingers)) return false;
     var midMute = 0;
     for (s = sounding[0] + 1; s < sounding[sounding.length - 1]; s++) if (frets[s] === null) midMute++;
     if (midMute > 1) return false;
@@ -1657,7 +1730,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   function appendDbList(list, out, seen, keep){
     list.forEach(function(p){
       var frets = p.frets.map(function(f){ return f < 0 ? null : (f === 0 ? 0 : p.baseFret + f - 1); });
-      if (!isPlayableFrets(frets)) return;
+      if (!isPlayableFrets(frets, p.fingers)) return;
       if (keep && !keep(frets)) return;
       var k = frets.join(",");
       if (seen[k]) return;
@@ -1872,7 +1945,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     var tone = !!(ctx && ctx.toneOffsetSet[offset]);
     if (tone && offset === 3 && ctx.toneOffsetSet[4]) return { label: "#9", steps: 1 };
     if (tone && offset === 6){
-      return ctx.quality === "9#11" ? { label: "#11", steps: 3 } : { label: "b5", steps: 4 };
+      return (ctx.quality === "9#11" || ctx.quality === "7#11") ? { label: "#11", steps: 3 } : { label: "b5", steps: 4 };
     }
     if (tone && offset === 9 && ctx.quality === "13") return { label: "13", steps: 5 };
     return { label: GENERIC_DEGREE[offset], steps: GENERIC_STEPS[offset] };
@@ -1969,8 +2042,18 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   var lookupErr = document.getElementById("lookupErr");
   var lookupTitle = document.getElementById("lookupTitle");
   var lookupResults = document.getElementById("lookupResults");
+  /* 「-」记法切换（全局解析设置：只影响含「-」的和弦名；查找与批量
+     解析都读 notationMode，工程文件会保存/还原它） */
+  var notationStandardBtn = document.getElementById("notationStandard");
+  var notationJazzBtn = document.getElementById("notationJazz");
+  function setNotationUI(){
+    notationStandardBtn.setAttribute("aria-pressed", notationMode === "standard" ? "true" : "false");
+    notationJazzBtn.setAttribute("aria-pressed", notationMode === "jazz" ? "true" : "false");
+  }
+  notationStandardBtn.addEventListener("click", function(){ if (notationMode !== "standard"){ notationMode = "standard"; setNotationUI(); } });
+  notationJazzBtn.addEventListener("click", function(){ if (notationMode !== "jazz"){ notationMode = "jazz"; setNotationUI(); } });
   function runLookup(){
-    var raw = lookupInput.value.trim();
+    var raw = canonicalChordName(lookupInput.value);
     lookupResults.innerHTML = ""; lookupTitle.textContent = "";
     lookupErr.className = "lookup-err"; lookupErr.textContent = "";
     if (!raw) return;
@@ -2033,7 +2116,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     var s = String(raw || "").trim().replace(/\s+/g, "")
       .replace(/♯/g, "#").replace(/♭/g, "b")
       .replace(/△/g, "maj").replace(/Δ/g, "maj")
-      .replace(/ø/g, "m7b5").replace(/°/g, "dim");
+      .replace(/ø7/g, "m7b5").replace(/ø/g, "m7b5").replace(/°/g, "dim")
+      .replace(/[()]/g, "");
     return s ? (s.charAt(0).toUpperCase() + s.slice(1)) : s;
   }
 
@@ -2387,7 +2471,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
 
   document.getElementById("batchParseBtn").addEventListener("click", function(){
     var raw = document.getElementById("batchInput").value;
-    var tokens = raw.split(/[\s,，、;；]+/).filter(function(t){ return t; });
+    var tokens = raw.split(/[\s,，、;；]+/).filter(function(t){ return t; })
+      .map(function(t){ return canonicalChordName(t); });
     batchMsg.textContent = "";
     batchErr.className = "lookup-err"; batchErr.textContent = "";
     editTarget = null;
@@ -2566,6 +2651,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       presetKind: keyState.kind,
       ink: inkState,
       voicingPref: voicingPref,
+      notation: notationMode,
       batchScale: batchScale,
       dotLabel: labelMode,
       showFingers: labelMode === "finger",
@@ -2617,9 +2703,14 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
           setPrefUI();
           refreshKeyChords();
         }
+        if (data.notation === "standard" || data.notation === "jazz"){
+          notationMode = data.notation;
+          setNotationUI();
+        }
         if (data.ink === "white" || data.ink === "black") inkState = data.ink;
         batchItems = data.items.map(function(saved, si){
           var nm = String(saved && saved.name ? saved.name : "");
+          nm = canonicalChordName(nm);
           var parsed = parseChord(nm);
           var hasSame = false;
           if (parsed){
