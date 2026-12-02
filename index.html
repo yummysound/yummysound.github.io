@@ -311,7 +311,7 @@
 
       <section class="card" aria-label="按名字找和弦">
         <h2>打名字找和弦 <span class="sub">自动列出全部把位，点一个载入编辑</span></h2>
-        <p class="hint" style="margin:0 0 12px">把位以开源真人指法库 chords-db 为主数据源：库里有的和弦先列它的真人按法（圆点标注选「手指编号」时用的就是库里的指法数字），再用算法生成的把位按品格串去重后补充（算法把位须和弦音齐全、且通过真人可按性过滤：按弦不同品格数 ≤ 3、等于 4 时最低品须至少 2 根弦同按可横按；跨度 ≤ 4、低把位（最低品 ≤ 3）跨度 ≤ 3；发声弦之间夹的闷音 ≤ 1 根）；库里没有的和弦完全走算法。12 品以内全部列出，不截断、不受把位偏好影响；合并后按起始品格从低到高排序，同一把位库里的真人按法排在前面。</p>
+        <p class="hint" style="margin:0 0 12px">全部把位只来自开源真人指法库 chords-db，没有任何算法生成的把位：库里有的和弦列出它的全部真人按法（圆点标注选「手指编号」时用的就是库里的指法数字），每条先过一遍可弹兜底过滤——社区库里个别坏条目若明显按不了（需要 5 根手指、跨度过大、或发声弦之间夹着两根以上闷音）直接剔除；库里没有收录的和弦不凑数，列表为空、请用自定义手点。12 品以内全部列出，不截断、不受把位偏好影响；按起始品格从低到高排序，同一把位空弦多的在前。</p>
         <div class="lookup-row">
           <input class="name-input" id="lookupInput" type="text" autocomplete="off" spellcheck="false" placeholder="如 Cmaj7、F#m7b5、Eb9、G/B" aria-label="输入和弦名查找把位" />
           <button type="button" class="btn-lookup" id="lookupBtn">查找把位</button>
@@ -346,7 +346,7 @@
               <button type="button" id="labelNote" aria-pressed="false" style="flex:1;padding:4px 4px;font-size:12.5px">音名</button>
               <button type="button" id="labelDegree" aria-pressed="false" style="flex:1;padding:4px 4px;font-size:12.5px">音程</button>
             </div>
-            <p class="hint" style="margin-top:6px">只标在按弦的圆点里，空弦/闷音不标。手指编号：1 食指 · 2 中指 · 3 无名指 · 4 小指（库把位用库里的指法，算法把位用估算）；音名按和弦拼写；音程是相对根音的度数（R、b3、5、b7、#11…）。</p>
+            <p class="hint" style="margin-top:6px">只标在按弦的圆点里，空弦/闷音不标。手指编号：1 食指 · 2 中指 · 3 无名指 · 4 小指（库把位用库里的指法数字；自己在编辑区改过的按法用估算）；音名按和弦拼写；音程是相对根音的度数（R、b3、5、b7、#11…）。</p>
           </div>
         </div>
 
@@ -395,7 +395,7 @@
             <button type="button" id="prefClosed" aria-pressed="false">封闭和弦为主</button>
           </div>
         </div>
-        <p class="hint" style="margin:0 0 14px">只决定这里每个和弦哪些把位被选进候选集（以及行排满时的补位/削减），不决定显示顺序：候选一律按起始品格从低到高排列（第 2 品起、第 3 品起……一直到高把位），同一起始品格内按偏好顺序排。候选先取 chords-db 真人指法库的按法，不够排满行时再用算法生成的把位按品格串去重后补，库里没有的和弦完全走算法生成。生成把位默认最多 10 个，开放为主优先选含空弦的低把位进候选集，封闭为主优先选无空弦、全按弦的横按把位。切换后未确认的候选集会重新选取，已选好的不动。「打名字找和弦」不受此偏好影响、始终显示全部把位。每个和弦的候选网格按每行 5 个排满整行：同上 + 生成把位 + 自定义的总数必须是 5 的整数倍，不留残行——最后一行不满时先从候选池补生成把位填满（此时可超过 10 个），候选池不够时则削减生成把位退回上一整行。</p>
+        <p class="hint" style="margin:0 0 14px">只决定这里每个和弦哪些库把位被选进候选集（以及行排满时的补位/削减），不决定显示顺序：候选一律按起始品格从低到高排列（第 2 品起、第 3 品起……一直到高把位），同一起始品格内按偏好顺序排。候选 100% 来自 chords-db 真人指法库，没有算法生成的把位：每个和弦默认最多选 10 个库把位，开放为主优先选含空弦的低把位进候选集，封闭为主优先选无空弦、全按弦的横按把位；库里没有收录的和弦只剩「同上」（如有）和「自定义」，并会标注暂无收录指法。切换后未确认的候选集会重新选取，已选好的不动。「打名字找和弦」不受此偏好影响、始终显示库里的全部把位。每个和弦的候选网格按每行 5 个排满整行：同上 + 库把位 + 自定义的总数必须是 5 的整数倍，不留残行——最后一行不满时先从库里多选把位填满（此时可超过 10 个），库把位不够时则削减库把位退回上一整行。</p>
         <label class="field-label" for="batchInput">输入一串和弦（空格或逗号分隔）</label>
         <input class="name-input" id="batchInput" type="text" autocomplete="off" spellcheck="false" placeholder="如 Cmaj7 Am7 Dm7 G7" style="font-size:16px" />
         <div class="batch-actions">
@@ -1269,7 +1269,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   })();
 
   /* 本页性质写法 → chords-db 的 suffix（按库里实际有的对齐；
-     裸 sus 按 sus4；7#5 与 aug7 同音取 aug7；9sus4 库里没有，不映射、走算法） */
+     裸 sus 按 sus4；7#5 与 aug7 同音取 aug7；9sus4 库里没有，不映射（无收录时只剩自定义） */
   var QUALITY_TO_DB = {
     "": "major", "maj": "major", "m": "minor", "min": "minor", "5": "5",
     "6": "6", "m6": "m6", "6/9": "69", "69": "69", "m6/9": "m69",
@@ -1299,8 +1299,38 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     return ok ? out : autoFingers(frets);
   }
 
+  /* 可弹兜底过滤（只用于剔除 chords-db 里个别明显按不了的坏条目，
+     不是生成器）：社区库数据偶有错误条目，满足任一条件即剔除——
+     1) 跨度：最高品与最低品之差 > 4；最低品在 3 品及以内时 > 3
+     2) 手指数：按弦用到的不同品格数 > 4；等于 4 时最低品格不足 2 根弦
+        同按（没有可横按的余量，等于需要第 5 根手指）
+     3) 发声弦之间夹着的闷音 > 1 根 */
+  function isPlayableFrets(frets){
+    var pressed = [], sounding = [], s, f;
+    for (s = 0; s < 6; s++){
+      f = frets[s];
+      if (f !== null){ sounding.push(s); if (f > 0) pressed.push(f); }
+    }
+    if (!pressed.length) return false;
+    var mn = Math.min.apply(null, pressed), mx = Math.max.apply(null, pressed);
+    if (mx - mn > 4) return false;
+    if (mn <= 3 && mx - mn > 3) return false;
+    var distinct = {}, distinctCount = 0, minFretCount = 0, i;
+    for (i = 0; i < pressed.length; i++){
+      if (!distinct[pressed[i]]){ distinct[pressed[i]] = true; distinctCount++; }
+      if (pressed[i] === mn) minFretCount++;
+    }
+    if (distinctCount > 4) return false;
+    if (distinctCount === 4 && minFretCount < 2) return false;
+    var midMute = 0;
+    for (s = sounding[0] + 1; s < sounding[sounding.length - 1]; s++) if (frets[s] === null) midMute++;
+    if (midMute > 1) return false;
+    return true;
+  }
+
   /* chords-db 里这个和弦的全部把位，转换成本页模型（绝对品格 + 起始品格 +
-     库指法），按起始品格升序、同一把位空弦多的在前；查不到返回 [] */
+     库指法），按起始品格升序、同一把位空弦多的在前；查不到返回 []。
+     每条先过 isPlayableFrets 兜底过滤，库里的坏条目不进任何候选列表 */
   function dbVoicings(parsed){
     if (!parsed) return [];
     var base = QUALITY_TO_DB[parsed.quality];
@@ -1313,6 +1343,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     var out = [], seen = {};
     list.forEach(function(p){
       var frets = p.frets.map(function(f){ return f < 0 ? null : (f === 0 ? 0 : p.baseFret + f - 1); });
+      if (!isPlayableFrets(frets)) return;
       var k = frets.join(",");
       if (seen[k]) return;
       seen[k] = true;
@@ -1329,55 +1360,88 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     return out;
   }
 
-  function fretKey(frets){ return frets.join(","); }
-
-  /* 两层候选的统一入口（所有调用方都走这里）：
-     第一层 chords-db 真人按法，第二层现有算法生成（带可弹硬过滤），
-     两层按品格串去重、第一层优先。库里查不到时完全走算法，行为不变。
-     - all（打名字找和弦）：两层合并后按起始品格升序（同把位库来源在前）
-     - batch（批量候选）：库把位作为候选池的头部，不够排满行时算法补
-     - 默认（常用和弦首选等）：库把位在前、算法去重补充，截到 limit */
+  /* 候选把位的统一入口（所有调用方都走这里）：只来自 chords-db 真人
+     指法库（dbVoicings 已去重并过可弹兜底过滤），不再有任何算法生成
+     的把位。库里没有收录的和弦返回 []，调用方只留同上/自定义并提示
+     暂无收录指法。
+     - all（打名字找和弦）：库里全部把位，按起始品格升序（空弦多的在前）
+     - batch（批量候选）：在库把位里按偏好与排满行规则选取（batchSelect）
+     - 默认（常用和弦首选等）：库把位按顺序截到 limit */
   function getVoicings(parsed, limit, options){
     options = options || {};
     var db = dbVoicings(parsed);
-    if (!db.length) return generateVoicings(parsed, limit, options);
-    if (options.all){
-      var algoAll = generateVoicings(parsed, 0, { all: true });
-      var seen = {}, merged = [];
-      db.forEach(function(v){ seen[fretKey(v.frets)] = true; merged.push(v); });
-      algoAll.forEach(function(v){
-        var k = fretKey(v.frets);
-        if (!seen[k]){ seen[k] = true; merged.push(v); }
+    if (options.all) return db;
+    if (options.batch) return batchSelect(db, limit, options);
+    return limit ? db.slice(0, limit) : db;
+  }
+
+  /* 批量候选的选取（只在库把位里选）：
+     先按把位偏好给库把位排序——偏好决定哪些把位进候选集、以及排满行
+     时补位/削减的顺序；再按原有规则分主表与预备池（同一起始品格
+     （最低品）最多 2 个进主表，其余进预备池）；最后定数量：同上 +
+     选中把位 + 自定义 的总数必须是 5 的整数倍（每行 5 个排满）——
+     最后一行不满时先从预备池补库把位填满（此时可超过 limit），库
+     把位不够时削减选中把位退回上一整行；库把位太少、连一整行都凑
+     不出时保留全部。显示顺序与选取顺序无关：一律按起始品格升序，
+     同起始品格保持偏好顺序。 */
+  function batchSelect(dbList, limit, options){
+    var optPref = options.pref ? options.pref : voicingPref;
+    var pool = dbList.map(function(v){
+      var mn = 99, mx = 0, oc = 0, mc = 0, sounding = 0, first = -1, last = -1, s;
+      v.frets.forEach(function(f, i){
+        if (f === null){ mc++; return; }
+        sounding++;
+        if (first < 0) first = i;
+        last = i;
+        if (f === 0) oc++;
+        else { if (f < mn) mn = f; if (f > mx) mx = f; }
       });
-      merged.sort(function(a, b){
-        return (a.start - b.start)
-          || ((b.fromDb ? 1 : 0) - (a.fromDb ? 1 : 0))
-          || ((b.openCount || 0) - (a.openCount || 0));
-      });
-      return merged;
-    }
-    if (options.batch){
-      var head = db.map(function(v){
-        var mn = 99, mx = 0, oc = 0, mc = 0;
-        v.frets.forEach(function(f){
-          if (f === 0) oc++;
-          else if (f === null) mc++;
-          else { if (f < mn) mn = f; if (f > mx) mx = f; }
-        });
-        return { frets: v.frets, minFret: mn, maxFret: mx, hasOpen: oc > 0,
-          openCount: oc, muteCount: mc, score: 0, fingers: v.fingers, fromDb: true };
-      });
-      return generateVoicings(parsed, limit,
-        { batch: true, hasSame: !!options.hasSame, head: head });
-    }
-    var algo = generateVoicings(parsed, limit, options);
-    var seen2 = {}, out = [];
-    db.forEach(function(v){ seen2[fretKey(v.frets)] = true; out.push(v); });
-    algo.forEach(function(v){
-      var k = fretKey(v.frets);
-      if (!seen2[k]){ seen2[k] = true; out.push(v); }
+      var midMute = 0;
+      for (s = first + 1; s < last; s++) if (v.frets[s] === null) midMute++;
+      var score = sounding * 12 - midMute * 6 - (mx - mn) * 1.5 - mn * 0.15
+        + (first === 0 ? 4 : first === 1 ? 2 : 0);
+      return { frets: v.frets, start: v.start, fingers: v.fingers, fromDb: true,
+        minFret: mn, maxFret: mx, hasOpen: oc > 0, openCount: oc, muteCount: mc, score: score };
     });
-    return limit ? out.slice(0, limit) : out;
+    function closedTier(v){
+      if (v.openCount > 0) return 2;   /* has open strings: not closed at all */
+      if (v.muteCount > 0) return 1;   /* no opens, but some strings muted */
+      return 0;                        /* every string pressed: fully closed / barre */
+    }
+    if (optPref === "closed"){
+      pool.sort(function(a, b){
+        return (closedTier(a) - closedTier(b)) || (b.score - a.score) || (a.minFret - b.minFret);
+      });
+    } else {
+      pool.sort(function(a, b){
+        return ((a.hasOpen ? 0 : 1) - (b.hasOpen ? 0 : 1)) || (a.minFret - b.minFret) || (b.score - a.score);
+      });
+    }
+    var perPos = {}, main = [], skipped = [], i, v;
+    for (i = 0; i < pool.length; i++){
+      v = pool[i];
+      perPos[v.minFret] = (perPos[v.minFret] || 0) + 1;
+      if (perPos[v.minFret] > 2) skipped.push(v);
+      else main.push(v);
+    }
+    var all = main.concat(skipped);
+    var BATCH_COLS = 5;
+    var extras = (options.hasSame ? 1 : 0) + 1;
+    var base = Math.min(limit, all.length);
+    var total = extras + base, rem = total % BATCH_COLS, gen = base;
+    if (rem !== 0){
+      var need = BATCH_COLS - rem;
+      if (all.length >= base + need) gen = base + need;
+      else if (base - rem >= 0) gen = base - rem;
+      /* else: too few library voicings to make even one full row - keep all */
+    }
+    var chosen = all.slice(0, gen).map(function(v, i){ return { v: v, i: i }; });
+    chosen.sort(function(a, b){ return (a.v.start - b.v.start) || (a.i - b.i); });
+    return chosen.map(function(x){
+      var o = { frets: x.v.frets, start: x.v.start, fromDb: true };
+      if (x.v.fingers) o.fingers = x.v.fingers.slice();
+      return o;
+    });
   }
 
   /* ============ 圆点标注：音名 / 音程的计算 ============
@@ -1444,166 +1508,6 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   /* multi-character labels (#11, b7 …) shrink to fit the dot */
   function labelFontSize(lab){ return lab.length <= 1 ? 20 : (lab.length === 2 ? 15 : 12); }
 
-  /* ============ voicing generation ============ */
-  /* options: { pref:"open"|"closed" } overrides the global batch preference
-     for candidate selection; { all:true } returns every valid voicing within 12 frets
-     with no truncation and no per-position cap, sorted by start fret
-     ascending then open-string count descending (used by name lookup);
-     { batch:true, hasSame:<bool> } applies the batch full-row rule so
-     同上 + generated + 自定义 fills complete rows of 5 (see below). */
-  function generateVoicings(parsed, limit, options){
-    var optAll = !!(options && options.all);
-    var optPref = (options && options.pref) ? options.pref : voicingPref;
-    var toneSet = {}, i;
-    parsed.tonePcs.forEach(function(pc){ toneSet[pc] = true; });
-    var optSet = {};
-    for (var k in toneSet) optSet[k] = true;
-    optSet[parsed.bassPc] = true;
-    var found = [], seen = {};
-    var choice = [null, null, null, null, null, null];
-
-    function evaluate(){
-      var sounding = [], pressed = [], s, f;
-      for (s = 0; s < 6; s++){
-        f = choice[s];
-        if (f !== null){ sounding.push(s); if (f > 0) pressed.push(f); }
-      }
-      if (sounding.length < 4 || !pressed.length) return;
-      var mn = Math.min.apply(null, pressed), mx = Math.max.apply(null, pressed);
-      /* ---- 真人可按性硬过滤（全局生效：批量候选、查找全部列表、常用和弦首选都走这里） ----
-         1) 跨度：最高品与最低品之差 ≤ 4；最低品在 3 品及以内时 ≤ 3（低把位大跨度按不了）
-         2) 手指数：按弦用到的不同品格数 ≤ 3；等于 4 时，最低品格必须至少 2 根弦同按
-            （可用一根手指横按凑出第四根手指的余量），否则判定按不了
-         3) 内部闷音在下方单独检查（发声弦之间夹的闷音 ≤ 1 根） */
-      if (mx - mn > 4) return;
-      if (mn <= 3 && mx - mn > 3) return;
-      var distinctFrets = {}, distinctCount = 0, minFretCount = 0, pi;
-      for (pi = 0; pi < pressed.length; pi++){
-        if (!distinctFrets[pressed[pi]]){ distinctFrets[pressed[pi]] = true; distinctCount++; }
-        if (pressed[pi] === mn) minFretCount++;
-      }
-      if (distinctCount > 4) return;
-      if (distinctCount === 4 && minFretCount < 2) return;
-      var first = sounding[0];
-      if ((STRING_PC[first] + (choice[first] || 0)) % 12 !== parsed.bassPc) return;
-      var have = {}, s2, pc;
-      for (s2 = 0; s2 < sounding.length; s2++){
-        var si2 = sounding[s2];
-        pc = (STRING_PC[si2] + (choice[si2] || 0)) % 12;
-        if (s2 > 0 && !toneSet[pc]) return;
-        have[pc] = true;
-      }
-      for (s = 0; s < parsed.reqPcs.length; s++) if (!have[parsed.reqPcs[s]]) return;
-      /* 真人可按性硬过滤 3) 内部闷音：发声弦之间夹着的闷音最多 1 根
-         （指板两端、即最低/最高发声弦之外的闷音不限） */
-      var midMute = 0;
-      for (s = sounding[0] + 1; s < sounding[sounding.length - 1]; s++) if (choice[s] === null) midMute++;
-      if (midMute > 1) return;
-      var key = choice.join(",");
-      if (seen[key]) return;
-      seen[key] = true;
-      var hasOpen = false, openCount = 0, muteCount = 0;
-      for (s = 0; s < 6; s++){
-        if (choice[s] === 0){ hasOpen = true; openCount++; }
-        else if (choice[s] === null) muteCount++;
-      }
-      var score = sounding.length * 12 - midMute * 6 - (mx - mn) * 1.5 - mn * 0.15
-        + (first === 0 ? 4 : first === 1 ? 2 : 0);
-      found.push({ frets: choice.slice(), minFret: mn, maxFret: mx, hasOpen: hasOpen,
-        openCount: openCount, muteCount: muteCount, score: score });
-    }
-    function rec(i){
-      if (i === 6){ evaluate(); return; }
-      choice[i] = null; rec(i + 1);
-      if (optSet[STRING_PC[i]]){ choice[i] = 0; rec(i + 1); }
-      for (var f = 1; f <= 12; f++){
-        if (optSet[(STRING_PC[i] + f) % 12]){ choice[i] = f; rec(i + 1); }
-      }
-      choice[i] = null;
-    }
-    rec(0);
-    function startOf(v){ return (v.maxFret <= 5 && (v.hasOpen || v.minFret === 1)) ? 1 : v.minFret; }
-    function toOut(v){
-      var o = { frets: v.frets, start: startOf(v) };
-      if (v.fingers) o.fingers = v.fingers.slice();
-      if (v.fromDb) o.fromDb = true;
-      return o;
-    }
-    /* name lookup: every valid voicing, no truncation, no per-position cap,
-       sorted by start fret ascending, then more open strings first */
-    if (optAll){
-      found.sort(function(a, b){
-        return (startOf(a) - startOf(b)) || (b.openCount - a.openCount) || (b.score - a.score);
-      });
-      return found.map(toOut);
-    }
-    /* rank by the voicing preference (batch preference, or the fixed
-       override a caller passed): this ranking decides which voicings are
-       selected into the candidate set and in which order the full-row
-       fill / cut draws from the pool — the batch display order is
-       re-sorted by starting fret afterwards (see the batch branch) */
-    function closedTier(v){
-      if (v.openCount > 0) return 2;   /* has open strings: not closed at all */
-      if (v.muteCount > 0) return 1;   /* no opens, but some strings muted */
-      return 0;                        /* every string pressed: fully closed / barre */
-    }
-    if (optPref === "closed"){
-      found.sort(function(a, b){
-        return (closedTier(a) - closedTier(b)) || (b.score - a.score) || (a.minFret - b.minFret);
-      });
-    } else {
-      found.sort(function(a, b){
-        return ((a.hasOpen ? 0 : 1) - (b.hasOpen ? 0 : 1)) || (a.minFret - b.minFret) || (b.score - a.score);
-      });
-    }
-    /* per-position diversity cap: at most 2 voicings per starting fret in
-       the main list; the ones it skips stay in `skipped` as a reserve pool */
-    var perPos = {}, main = [], skipped = [];
-    for (i = 0; i < found.length; i++){
-      var v = found[i];
-      perPos[v.minFret] = (perPos[v.minFret] || 0) + 1;
-      if (perPos[v.minFret] > 2){ skipped.push(v); continue; }
-      main.push(v);
-    }
-    if (options && options.batch){
-      /* full-row rule for the batch candidate grid: tiles per row = 5,
-         total tiles = (同上 ? 1 : 0) + generated + 1 (自定义) must be a
-         multiple of 5 — no partial last row. Generated defaults to at
-         most `limit` (10): if that leaves the last row incomplete, first
-         try to fill the row from the candidate pool (main list first,
-         then the per-position reserve), letting generated exceed 10;
-         if the pool cannot fill the row, cut generated back to the
-         previous full row. */
-      var BATCH_COLS = 5;
-      /* chords-db 的真人把位（options.head）排在候选池最前面，算法把位
-         在后面按品格串去重补充：先取第一层，不够排满行时才用第二层补 */
-      var pool = (options.head || []).concat(main, skipped);
-      var poolSeen = {}, poolDedup = [];
-      pool.forEach(function(v){
-        var k = v.frets.join(",");
-        if (!poolSeen[k]){ poolSeen[k] = true; poolDedup.push(v); }
-      });
-      pool = poolDedup;
-      var extras = (options.hasSame ? 1 : 0) + 1;
-      var base = Math.min(limit, pool.length);
-      var total = extras + base, rem = total % BATCH_COLS, gen = base;
-      if (rem !== 0){
-        var need = BATCH_COLS - rem;
-        if (pool.length >= base + need) gen = base + need;
-        else if (base - rem >= 0) gen = base - rem;
-        /* else: too few voicings to make even one full row — keep as is */
-      }
-      /* the preference decides WHICH voicings are picked into the candidate
-         set (the pool above, including the full-row fill / cut), never the
-         display order: the picked set is always shown by starting fret
-         ascending （第 2 品起、第 3 品起……), and voicings sharing a start
-         fret keep their preference order (stable, via the pool index) */
-      var chosen = pool.slice(0, gen).map(function(v, i){ return { v: v, i: i }; });
-      chosen.sort(function(a, b){ return (startOf(a.v) - startOf(b.v)) || (a.i - b.i); });
-      return chosen.map(function(x){ return toOut(x.v); });
-    }
-    return main.slice(0, limit).map(toOut);
-  }
 
   /* ============ voicing thumbnails ============ */
   function thumbSVG(v){
@@ -1675,7 +1579,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     }
     var vs = getVoicings(parsed, 0, { all: true });
     if (!vs.length){
-      lookupErr.textContent = "「" + raw + "」没找到可用的把位按法。";
+      lookupErr.textContent = "「" + raw + "」在 chords-db 里暂无收录指法（这里不提供算法生成的把位）。可以在下方「和弦设置」里手点按法，或换个等音/常见写法试试。";
       lookupErr.className = "lookup-err show";
       return;
     }
@@ -2030,6 +1934,13 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
         cb.addEventListener("click", function(){ loadBatchSlot(idx, "custom", -1); });
         grid.appendChild(cb);
         wrap.appendChild(grid);
+        if (!it.voicings.length){
+          var nb = document.createElement("p");
+          nb.className = "hint";
+          nb.style.margin = "8px 0 4px";
+          nb.textContent = "这个和弦在 chords-db 里暂无收录指法（不提供算法生成的把位）：点上面的「自定义」，在左上编辑区手点按法即可。";
+          wrap.appendChild(nb);
+        }
         if (it.selected === "same"){
           st.textContent = "已选：同上（=" + pad2(sameSourceIndex(idx) + 1) + "）";
           st.classList.add("done");
@@ -2041,7 +1952,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
           st.textContent = "已选：" + posLabel(sv);
           st.classList.add("done");
         } else if (!it.voicings.length){
-          st.textContent = "没找到可用把位，试试自定义";
+          st.textContent = "暂无收录指法，用自定义手点";
         } else {
           st.textContent = "点一个把位";
         }
