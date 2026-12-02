@@ -358,7 +358,7 @@
             <button type="button" id="notationJazz" aria-pressed="false" data-i18n-t="notationJazz">爵士（Real Book）</button>
           </div>
         </div>
-        <p class="hint" style="margin:0 0 10px" data-i18n-t="notationHint">只影响含「-」的和弦名：常规记法里 D- = Ddim、D-7 = Ddim7（与 D+ = 增和弦对称）；爵士记法里「-」是小调记号，D- = Dm、D-7 = Dm7、D-maj7 = Dm(maj7)。图上始终显示你输入的原名，查找与批量解析都按此记法。切到爵士记法时，和弦图上的和弦名（主预览与导出的 PNG）还会换成 Real Book 风格的手写字体，界面其它文字不变。</p>
+        <p class="hint" style="margin:0 0 10px" data-i18n-t="notationHint">只影响含「-」的和弦名：常规记法里 D- = Ddim、D-7 = Ddim7（与 D+ = 增和弦对称）；爵士记法里「-」是小调记号，D- = Dm、D-7 = Dm7、D-maj7 = Dm(maj7)。图上始终显示你输入的原名，查找与批量解析都按此记法。切到爵士记法时，和弦图上的全部文字（主预览与导出的 PNG）都会换成 Real Book 风格的手写字体——不只和弦名，圆点标注（手指编号、音名、音程）、开放弦 ○ 里的标注、起始品格标记（如 8fr）也一样；界面其它文字不变。</p>
         <p class="hint" data-i18n-t="lookupSupport">支持大三、m、7、maj7、m7、9、11、13、6、add9、sus4、sus2、dim、dim7、aug、m7b5、7b5、9b5、7b9、7#9、7sus4、9sus4、m11、mmaj9、9#11、7#11、alt、7alt、aug7、aug9 和 / 低音转位等常见写法；Maj7、min7、ø7、7(b9) 这类变体拼写和裸 +（增）记号也认；「-」的含义按上面的「记法」设置解析；升降号写在根音前面也认（#F 按 F# 出图、显示也作 F#）；根音带重升/重降（如 Abb7）也认，非标准拼写会给出可点击的等音和弦提示，点一下就跳到那个标准拼写。</p>
         <p class="lookup-err" id="lookupErr" role="alert"></p>
         <p class="results-title" id="lookupTitle"></p>
@@ -559,21 +559,30 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   var batchKeyState = { root:"C", mode:"major" };  /* 批量打包用的歌曲 KEY */
   function inkHex(){ return inkState === "black" ? "#000000" : "#ffffff"; }
 
-  /* ============ jazz chord-name font ============
-     记法切到爵士（Real Book）时，只有和弦图上的和弦名换成手写爵士
-     字体 JazzChord（MuseJazz Text 子集，见 CSS @font-face）；圆点
-     标注、Nfr 标记与全部界面文字仍用现行字体。 */
+  /* ============ jazz diagram font ============
+     记法切到爵士（Real Book）时，和弦图上出现的全部文字统一换成
+     手写爵士字体 JazzChord（MuseJazz Text 子集，见 CSS @font-face）：
+     和弦名、圆点标注（手指编号 / 音名 / 音程）、开放弦 ○ 里的标注、
+     起始品格标记（Nfr）。主预览、单张导出与批量导出共用同一套判定，
+     三处一致；和弦图以外的界面文字仍用现行字体。子集含全部 ASCII
+     字母、数字与 # 等符号，标注用到的字形（1–4、A–G、R、b、#、
+     数字、f、r）都在其中，无需补字。 */
   var JAZZ_NAME_STACK = "'JazzChord','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif";
+  var DIA_FONT_STACK = "'PingFang SC','Microsoft YaHei',sans-serif";
+  /* 和弦图文字的字体与字重：爵士记法用手写体且只用其常规重（手写体
+     做合成加粗会糊），常规记法用现行字体与原字重 */
+  function diaFont(){ return jazzMode() ? JAZZ_NAME_STACK : DIA_FONT_STACK; }
+  function diaWeight(w){ return jazzMode() ? 400 : w; }
   var jazzFontPromise = null;
   function jazzMode(){ return notationMode === "jazz"; }
   /* 等爵士字体加载完（或失败 / 超时）再继续：导出 PNG 前调用，保证
-     图里的和弦名用上该字体；加载失败时字体栈自动回退现行字体，
+     图里的全部文字用上该字体；加载失败时字体栈自动回退现行字体，
      导出照常进行、不会坏掉 */
   function ensureJazzFont(){
     if (!jazzMode()) return Promise.resolve();
     if (!jazzFontPromise){
       var load = (document.fonts && document.fonts.load)
-        ? document.fonts.load("40px 'JazzChord'", "Cmaj7b#+-/()9").then(function(){}, function(){})
+        ? document.fonts.load("40px 'JazzChord'", "Cmaj7b#+-/()9Rfr0123456789").then(function(){}, function(){})
         : Promise.resolve();
       var timeout = new Promise(function(res){ setTimeout(res, 1500); });
       jazzFontPromise = Promise.race([load, timeout]);
@@ -691,7 +700,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       notationGroup: "Chord-name notation (affects only names containing '-')",
       notationStandard: "Standard",
       notationJazz: "Jazz (Real Book)",
-      notationHint: "Only affects names containing '-': Standard reads D- as Ddim and D-7 as Ddim7 (mirroring D+ = aug); Jazz (Real Book) treats '-' as the minor sign — D- = Dm, D-7 = Dm7, D-maj7 = Dm(maj7). Diagrams always show the name exactly as you typed it, and the setting applies to both lookup and batch parsing. In Jazz mode the chord name on the diagram — in the main preview and in exported PNGs — is also set in a Real Book-style handwritten font; all other text keeps the regular font.",
+      notationHint: "Only affects names containing '-': Standard reads D- as Ddim and D-7 as Ddim7 (mirroring D+ = aug); Jazz (Real Book) treats '-' as the minor sign — D- = Dm, D-7 = Dm7, D-maj7 = Dm(maj7). Diagrams always show the name exactly as you typed it, and the setting applies to both lookup and batch parsing. In Jazz mode, every piece of text on the diagram — in the main preview and in exported PNGs — is set in a Real Book-style handwritten font: not just the chord name, but also the dot labels (finger numbers, note names, intervals), the labels inside open-string ○ marks, and the starting-fret marker (e.g. 8fr). All other interface text keeps the regular font.",
       secSettings: "Chord settings",
       settingsTitle: "Chord settings",
       chordNameLabel: "Chord name (shown at the top of the diagram)",
@@ -963,8 +972,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     /* chord name (NB: never name this local "t" — it would shadow the
        i18n t() used for the marker <title> below and throw) */
     var nameText = el("text", { x: W/2, y: NAME_Y, "text-anchor":"middle",
-      "font-size": 40, "font-weight": jazzMode() ? 400 : 800, fill:INK,
-      "font-family": jazzMode() ? JAZZ_NAME_STACK : "'PingFang SC','Microsoft YaHei',sans-serif" });
+      "font-size": 40, "font-weight": diaWeight(800), fill:INK,
+      "font-family": diaFont() });
     nameText.textContent = state.name || "";
     svg.appendChild(nameText);
 
@@ -981,8 +990,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
         if (olab){
           var olfs = labelFontSize(olab);
           var ot = el("text", { x:x, y:MARK_Y + olfs * 0.37, "text-anchor":"middle",
-            "font-size":olfs, "font-weight":700, fill:INK,
-            "font-family":"'PingFang SC','Microsoft YaHei',sans-serif" });
+            "font-size":olfs, "font-weight":diaWeight(700), fill:INK,
+            "font-family":diaFont() });
           ot.textContent = olab;
           svg.appendChild(ot);
         }
@@ -1025,8 +1034,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       if (lab){
         var lfs = labelFontSize(lab);
         var ft = el("text", { x:cx, y:cy + lfs * 0.37, "text-anchor":"middle",
-          "font-size":lfs, "font-weight":700, fill:FINK,
-          "font-family":"'PingFang SC','Microsoft YaHei',sans-serif" });
+          "font-size":lfs, "font-weight":diaWeight(700), fill:FINK,
+          "font-family":diaFont() });
         ft.textContent = lab;
         svg.appendChild(ft);
       }
@@ -1035,8 +1044,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     /* Nfr label */
     if (state.startFret > 1){
       var lt = el("text", { x: GRID_RIGHT + 16, y: rowCenterY(1) + 8,
-        "font-size":23, "font-weight":600, fill:INK,
-        "font-family":"'PingFang SC','Microsoft YaHei',sans-serif" });
+        "font-size":23, "font-weight":diaWeight(600), fill:INK,
+        "font-family":diaFont() });
       lt.textContent = state.startFret + "fr";
       svg.appendChild(lt);
     }
@@ -1100,8 +1109,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     var INK = inkHex(), FINK = fingerInk();
     var FONT = "'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif";
 
-    /* name （爵士记法时换手写爵士字体，权重用字体本身的常规重，
-       不做合成加粗；单张与批量导出共用此函数） */
+    /* name （爵士记法时图上全部文字换手写爵士字体，权重用字体本身
+       的常规重，不做合成加粗；单张与批量导出共用此函数） */
     ctx.fillStyle = INK;
     ctx.font = jazzMode() ? ("40px " + JAZZ_NAME_STACK) : ("800 40px " + FONT);
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
@@ -1124,7 +1133,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
         if (olab){
           var olfs = labelFontSize(olab);
           ctx.fillStyle = INK;
-          ctx.font = "700 " + olfs + "px " + FONT;
+          ctx.font = jazzMode() ? (olfs + "px " + JAZZ_NAME_STACK) : ("700 " + olfs + "px " + FONT);
           ctx.textAlign = "center";
           ctx.fillText(olab, x, MARK_Y + olfs * 0.37);
         }
@@ -1167,7 +1176,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       if (lab2){
         var lfs2 = labelFontSize(lab2);
         ctx.fillStyle = FINK;
-        ctx.font = "700 " + lfs2 + "px " + FONT;
+        ctx.font = jazzMode() ? (lfs2 + "px " + JAZZ_NAME_STACK) : ("700 " + lfs2 + "px " + FONT);
         ctx.textAlign = "center";
         ctx.fillText(lab2, cx, cy + lfs2 * 0.37);
       }
@@ -1176,7 +1185,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     /* Nfr */
     if (state.startFret > 1){
       ctx.fillStyle = INK;
-      ctx.font = "600 23px " + FONT;
+      ctx.font = jazzMode() ? ("23px " + JAZZ_NAME_STACK) : ("600 23px " + FONT);
       ctx.textAlign = "left";
       ctx.fillText(state.startFret + "fr", GRID_RIGHT + 16, rowCenterY(1) + 8);
     }
@@ -1189,7 +1198,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   }
 
   function downloadPNG(scale){
-    /* 爵士记法时先等手写字体就绪再画，保证 PNG 里的和弦名是该字体 */
+    /* 爵士记法时先等手写字体就绪再画，保证 PNG 里图上的全部文字是该字体 */
     ensureJazzFont().then(function(){ drawAndDownloadPNG(scale); });
   }
   function drawAndDownloadPNG(scale){
@@ -2224,7 +2233,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       if (!inBarre(groups, d)) p.push('<circle cx="' + stringX(d) + '" cy="' + rowCenterY(drow) + '" r="' + DOT_R + '" fill="#fff"/>');
     }
     if (v.start > 1){
-      p.push('<text x="' + (GRID_RIGHT + 16) + '" y="' + (rowCenterY(1) + 8) + '" font-size="23" font-weight="600" fill="#fff" font-family="sans-serif">' + v.start + 'fr</text>');
+      p.push('<text x="' + (GRID_RIGHT + 16) + '" y="' + (rowCenterY(1) + 8) + '" font-size="23" font-weight="' + diaWeight(600) + '" fill="#fff" font-family="' + diaFont() + '">' + v.start + 'fr</text>');
     }
     p.push('</svg>');
     return p.join("").split("#fff").join(inkHex());
@@ -2254,8 +2263,15 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     notationStandardBtn.setAttribute("aria-pressed", notationMode === "standard" ? "true" : "false");
     notationJazzBtn.setAttribute("aria-pressed", notationMode === "jazz" ? "true" : "false");
   }
-  notationStandardBtn.addEventListener("click", function(){ if (notationMode !== "standard"){ notationMode = "standard"; setNotationUI(); render(); } });
-  notationJazzBtn.addEventListener("click", function(){ if (notationMode !== "jazz"){ notationMode = "jazz"; setNotationUI(); render(); ensureJazzFont().then(function(){ if (jazzMode()) render(); }); } });
+  /* 记法切换后刷新所有已渲染的图：主预览、查找缩略图、批量缩略图
+     里的文字字体都跟记法走（与图样颜色切换的刷新范围一致） */
+  function refreshNotation(){
+    render();
+    if (lookupTitle.textContent) runLookup();
+    if (batchItems.length) renderBatch();
+  }
+  notationStandardBtn.addEventListener("click", function(){ if (notationMode !== "standard"){ notationMode = "standard"; setNotationUI(); refreshNotation(); } });
+  notationJazzBtn.addEventListener("click", function(){ if (notationMode !== "jazz"){ notationMode = "jazz"; setNotationUI(); refreshNotation(); ensureJazzFont().then(function(){ if (jazzMode()) refreshNotation(); }); } });
   /* 点等音提示里的和弦名 = 用该标准拼写重新查找并载入：查找框换成
      这个名字、把位列表重查，主编辑区载入它的第一个把位，与手动输入
      该名字查找后点第一个把位一致 */
