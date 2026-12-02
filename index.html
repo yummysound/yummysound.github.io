@@ -311,12 +311,12 @@
 
       <section class="card" aria-label="按名字找和弦">
         <h2>打名字找和弦 <span class="sub">自动列出全部把位，点一个载入编辑</span></h2>
-        <p class="hint" style="margin:0 0 12px">全部把位只来自开源真人指法库 chords-db，没有任何算法生成的把位：库里有的和弦列出它的全部真人按法（圆点标注选「手指编号」时用的就是库里的指法数字），每条先过一遍可弹兜底过滤——社区库里个别坏条目若明显按不了（需要 5 根手指、跨度过大、或发声弦之间夹着两根以上闷音）直接剔除；库里没有收录的和弦不凑数，列表为空、请用自定义手点。12 品以内全部列出，不截断、不受把位偏好影响；按起始品格从低到高排序，同一把位空弦多的在前。</p>
+        <p class="hint" style="margin:0 0 12px">全部把位只来自开源真人指法库 chords-db，没有任何算法生成的把位：库里有的和弦列出它的全部真人按法（圆点标注选「手指编号」时用的就是库里的指法数字），每条先过一遍可弹兜底过滤——社区库里个别坏条目若明显按不了（需要 5 根手指、跨度过大、或发声弦之间夹着两根以上闷音）直接剔除。按名字直查不到时，还会走同音异名等价层借用把位：X9sus4 按「♭VII 级大三和弦／X 低音」的转位查（如 C9sus4 借 Bb/C 的把位），再兜底在全库按构成音音级集合搜索、借构成音完全相同且低音对得上的条目（如 C6 与 Am7 互借）；借来的仍是库里的真人指法，图上显示的仍是你输入的和弦名。三层都找不到的和弦才不凑数、列表为空、请用自定义手点。12 品以内全部列出，不截断、不受把位偏好影响；按起始品格从低到高排序，同一把位空弦多的在前。</p>
         <div class="lookup-row">
           <input class="name-input" id="lookupInput" type="text" autocomplete="off" spellcheck="false" placeholder="如 Cmaj7、F#m7b5、Eb9、G/B" aria-label="输入和弦名查找把位" />
           <button type="button" class="btn-lookup" id="lookupBtn">查找把位</button>
         </div>
-        <p class="hint">支持大三、m、7、maj7、m7、9、11、13、6、add9、sus4、sus2、dim、dim7、aug、m7b5、7b5、9b5、7b9、7#9、7sus4、m11、mmaj9、9#11、alt、aug7、aug9 和 / 低音转位等常见写法。</p>
+        <p class="hint">支持大三、m、7、maj7、m7、9、11、13、6、add9、sus4、sus2、dim、dim7、aug、m7b5、7b5、9b5、7b9、7#9、7sus4、9sus4、m11、mmaj9、9#11、alt、aug7、aug9 和 / 低音转位等常见写法。</p>
         <p class="lookup-err" id="lookupErr" role="alert"></p>
         <p class="results-title" id="lookupTitle"></p>
         <div class="voicing-grid" id="lookupResults"></div>
@@ -395,7 +395,7 @@
             <button type="button" id="prefClosed" aria-pressed="false">封闭和弦为主</button>
           </div>
         </div>
-        <p class="hint" style="margin:0 0 14px">只决定这里每个和弦哪些库把位被选进候选集（以及行排满时的补位/削减），不决定显示顺序：候选一律按起始品格从低到高排列（第 2 品起、第 3 品起……一直到高把位），同一起始品格内按偏好顺序排。候选 100% 来自 chords-db 真人指法库，没有算法生成的把位：每个和弦默认最多选 10 个库把位，开放为主优先选含空弦的低把位进候选集，封闭为主优先选无空弦、全按弦的横按把位；库里没有收录的和弦只剩「同上」（如有）和「自定义」，并会标注暂无收录指法。切换后未确认的候选集会重新选取，已选好的不动。「打名字找和弦」不受此偏好影响、始终显示库里的全部把位。每个和弦的候选网格按每行 5 个排满整行：同上 + 库把位 + 自定义的总数必须是 5 的整数倍，不留残行——最后一行不满时先从库里多选把位填满（此时可超过 10 个），库把位不够时则削减库把位退回上一整行。</p>
+        <p class="hint" style="margin:0 0 14px">只决定这里每个和弦哪些库把位被选进候选集（以及行排满时的补位/削减），不决定显示顺序：候选一律按起始品格从低到高排列（第 2 品起、第 3 品起……一直到高把位），同一起始品格内按偏好顺序排。候选 100% 来自 chords-db 真人指法库，没有算法生成的把位：每个和弦默认最多选 10 个库把位，开放为主优先选含空弦的低把位进候选集，封闭为主优先选无空弦、全按弦的横按把位；按名字直查不到的和弦，先走同音异名等价层借等价条目的库把位（如 C9sus4 借 Bb/C 的把位、C6 与 Am7 互借，图上仍显示输入的名字），三层都找不到时才只剩「同上」（如有）和「自定义」，并会标注暂无收录指法。切换后未确认的候选集会重新选取，已选好的不动。「打名字找和弦」不受此偏好影响、始终显示库里的全部把位。每个和弦的候选网格按每行 5 个排满整行：同上 + 库把位 + 自定义的总数必须是 5 的整数倍，不留残行——最后一行不满时先从库里多选把位填满（此时可超过 10 个），库把位不够时则削减库把位退回上一整行。</p>
         <label class="field-label" for="batchInput">输入一串和弦（空格或逗号分隔）</label>
         <input class="name-input" id="batchInput" type="text" autocomplete="off" spellcheck="false" placeholder="如 Cmaj7 Am7 Dm7 G7" style="font-size:16px" />
         <div class="batch-actions">
@@ -1269,7 +1269,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   })();
 
   /* 本页性质写法 → chords-db 的 suffix（按库里实际有的对齐；
-     裸 sus 按 sus4；7#5 与 aug7 同音取 aug7；9sus4 库里没有，不映射（无收录时只剩自定义） */
+     裸 sus 按 sus4；7#5 与 aug7 同音取 aug7；9sus4 库里没有对应 suffix、
+     不映射——由 dbVoicings 的同音异名等价层按 ♭VII/X 转位别名借用把位） */
   var QUALITY_TO_DB = {
     "": "major", "maj": "major", "m": "minor", "min": "minor", "5": "5",
     "6": "6", "m6": "m6", "6/9": "69", "69": "69", "m6/9": "m69",
@@ -1328,22 +1329,26 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     return true;
   }
 
-  /* chords-db 里这个和弦的全部把位，转换成本页模型（绝对品格 + 起始品格 +
-     库指法），按起始品格升序、同一把位空弦多的在前；查不到返回 []。
-     每条先过 isPlayableFrets 兜底过滤，库里的坏条目不进任何候选列表 */
-  function dbVoicings(parsed){
-    if (!parsed) return [];
-    var base = QUALITY_TO_DB[parsed.quality];
-    if (!base) return [];
-    /* 根音拼写按库的 key 集合换算等音：解析出的 rootPc 唯一对应库里一个 key */
-    var bassKey = (parsed.bassPc !== parsed.rootPc) ? String(parsed.bassPc) : "";
-    var list = CHORD_DB_INDEX[parsed.rootPc + "|" + base + "|" + bassKey];
-    if (!list && base === "sus4") list = CHORD_DB_INDEX[parsed.rootPc + "|sus|" + bassKey];
-    if (!list) return [];
-    var out = [], seen = {};
+  /* 库条目的直查（只按 根音音级|suffix|低音音级 拼键，不含任何等价
+     逻辑）；根音按音级落键，Db 与 C# 这类等音拼写本就命中同一个条目。
+     查不到返回 null */
+  function dbDirectList(rootPc, quality, bassPc){
+    var base = QUALITY_TO_DB[quality];
+    if (!base) return null;
+    var bassKey = (bassPc !== rootPc) ? String(bassPc) : "";
+    var list = CHORD_DB_INDEX[rootPc + "|" + base + "|" + bassKey];
+    if (!list && base === "sus4") list = CHORD_DB_INDEX[rootPc + "|sus|" + bassKey];
+    return list || null;
+  }
+
+  /* 把一个库条目的原始把位转成本页模型并追加到 out：过可弹兜底过滤、
+     按品格组合去重（seen 跨多次调用共享）；keep 给定时先按转换后的绝对
+     品格再筛一道（等价兜底层用它卡最低发声音） */
+  function appendDbList(list, out, seen, keep){
     list.forEach(function(p){
       var frets = p.frets.map(function(f){ return f < 0 ? null : (f === 0 ? 0 : p.baseFret + f - 1); });
       if (!isPlayableFrets(frets)) return;
+      if (keep && !keep(frets)) return;
       var k = frets.join(",");
       if (seen[k]) return;
       seen[k] = true;
@@ -1356,14 +1361,97 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       out.push({ frets: frets, start: start, fingers: dbFingersFor(frets, p.fingers),
         fromDb: true, openCount: oc });
     });
+  }
+
+  /* ============ 同音异名等价层（只在直查未命中时启用） ============
+     第二层 9sus4 别名与第三层音级集合兜底共用下面两个预计算表：
+     DB_SUFFIX_TONES 是库 suffix → 构成音音程集合（由 QUALITY_TO_DB 反推，
+     同 suffix 的几种写法构成音已核对一致；库里有而本页无写法的 suffix
+     按标准构成音补齐），DB_ENTRY_TONES 是每个库条目的构成音音级集合键
+     （转位条目把低音并入集合）。 */
+  function toneSetKey(pcs){
+    var s = {};
+    pcs.forEach(function(pc){ s[pc] = true; });
+    return Object.keys(s).sort(function(a, b){ return a - b; }).join(",");
+  }
+  var DB_SUFFIX_TONES = (function(){
+    var map = {};
+    Object.keys(QUALITY_TO_DB).forEach(function(q){
+      var suf = QUALITY_TO_DB[q];
+      if (!map[suf]) map[suf] = QUALITIES[q].t;
+    });
+    if (!map["sus"]) map["sus"] = [0, 5, 7];
+    if (!map["sus2sus4"]) map["sus2sus4"] = [0, 2, 5, 7];
+    if (!map["add11"]) map["add11"] = [0, 4, 5, 7];
+    if (!map["maj7b5"]) map["maj7b5"] = [0, 4, 6, 11];
+    if (!map["maj7sus2"]) map["maj7sus2"] = [0, 2, 7, 11];
+    if (!map["maj11"]) map["maj11"] = [0, 2, 4, 5, 7, 11];
+    if (!map["maj13"]) map["maj13"] = [0, 2, 4, 5, 7, 9, 11];
+    if (!map["mmaj11"]) map["mmaj11"] = [0, 2, 3, 5, 7, 11];
+    if (!map["mmaj7b5"]) map["mmaj7b5"] = [0, 3, 6, 11];
+    return map;
+  })();
+  var DB_ENTRY_TONES = (function(){
+    var arr = [];
+    for (var k in CHORD_DB_INDEX){
+      var parts = k.split("|");
+      var tones = DB_SUFFIX_TONES[parts[1]];
+      if (!tones) continue;
+      var rootPc = parseInt(parts[0], 10);
+      var pcs = tones.map(function(o){ return (rootPc + o) % 12; });
+      if (parts[2] !== "") pcs.push(parseInt(parts[2], 10));
+      arr.push({ list: CHORD_DB_INDEX[k], toneKey: toneSetKey(pcs) });
+    }
+    return arr;
+  })();
+  /* 把位的最低发声音级：从 6 弦起第一根发声弦的音（标准调弦下即最低音） */
+  function lowestSoundingPc(frets){
+    for (var s = 0; s < 6; s++){
+      if (frets[s] !== null) return (STRING_PC[s] + frets[s]) % 12;
+    }
+    return -1;
+  }
+
+  /* chords-db 里这个和弦的全部把位，转换成本页模型（绝对品格 + 起始品格 +
+     库指法），按起始品格升序、同一把位空弦多的在前；三层都查不到返回 []。
+     每条先过 isPlayableFrets 兜底过滤，库里的坏条目不进任何候选列表。
+     查找分三层，只在上一层没出把位时才启用下一层，命中直查时行为不变：
+     1) 直查：根音|suffix|低音 拼键（等音根音拼写自动同键）；
+     2) 别名直查：X9sus4 =「♭VII 级大三和弦 / X 低音」的转位（C9sus4 = Bb/C），
+        按转位名直查借用；
+     3) 通用兜底：全库按构成音音级集合搜索——集合与所查和弦完全相同、且
+        把位最低发声音是所查和弦低音（非转位时即根音）的条目才借用
+        （C6↔Am7、m7b5↔上方小三度 m6 等同音异名都走这条）。
+     借来的仍是库里的真人指法，只是换了个名字存着；图上显示的和弦名由
+     调用方决定（始终用用户输入的名字），本函数只负责给把位。 */
+  function dbVoicings(parsed){
+    if (!parsed) return [];
+    var out = [], seen = {};
+    var direct = dbDirectList(parsed.rootPc, parsed.quality, parsed.bassPc);
+    if (direct) appendDbList(direct, out, seen);
+    if (!out.length && parsed.quality === "9sus4" && parsed.bassPc === parsed.rootPc){
+      var alias = dbDirectList((parsed.rootPc + 10) % 12, "", parsed.rootPc);
+      if (alias) appendDbList(alias, out, seen);
+    }
+    if (!out.length){
+      var target = toneSetKey(parsed.tonePcs);
+      var wantBass = parsed.bassPc;
+      DB_ENTRY_TONES.forEach(function(e){
+        if (e.toneKey !== target) return;
+        appendDbList(e.list, out, seen, function(frets){
+          return lowestSoundingPc(frets) === wantBass;
+        });
+      });
+    }
     out.sort(function(a, b){ return (a.start - b.start) || (b.openCount - a.openCount); });
     return out;
   }
 
   /* 候选把位的统一入口（所有调用方都走这里）：只来自 chords-db 真人
-     指法库（dbVoicings 已去重并过可弹兜底过滤），不再有任何算法生成
-     的把位。库里没有收录的和弦返回 []，调用方只留同上/自定义并提示
-     暂无收录指法。
+     指法库（dbVoicings 已去重并过可弹兜底过滤；直查未命中时它还会走
+     同音异名等价层——9sus4 别名与音级集合兜底——借用等价条目的库把位，
+     借来的仍是库把位、不是算法生成），不再有任何算法生成的把位。
+     三层都未命中的和弦返回 []，调用方只留同上/自定义并提示暂无收录指法。
      - all（打名字找和弦）：库里全部把位，按起始品格升序（空弦多的在前）
      - batch（批量候选）：在库把位里按偏好与排满行规则选取（batchSelect）
      - 默认（常用和弦首选等）：库把位按顺序截到 limit */
