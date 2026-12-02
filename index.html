@@ -1938,7 +1938,16 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     });
   }
   document.getElementById("lookupBtn").addEventListener("click", runLookup);
-  lookupInput.addEventListener("keydown", function(e){ if (e.key === "Enter") runLookup(); });
+  lookupInput.addEventListener("keydown", function(e){
+    /* Enter in the lookup field = clicking 查找把位. preventDefault keeps
+       the keypress from ever submitting a form / refreshing the page;
+       isComposing skips the Enter that only confirms an IME candidate.
+       Scoped to this input only — the batch editor's document-level
+       Enter (= 确定) handler ignores events from text fields anyway. */
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    runLookup();
+  });
 
   /* ============ batch mode ============ */
   var batchItems = [];
