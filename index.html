@@ -462,7 +462,7 @@
           <input type="file" id="projectFileInput" accept=".json,application/json" style="display:none" aria-label="选择工程文件" data-i18n-aria="projectFileAria" />
           <span class="project-note" data-i18n-t="projectNote">工程只存数据不存图片，下次打开可继续改</span>
         </div>
-        <p class="hint" data-i18n-t="batchLongHint">解析后点任意把位缩略图：会选中它，并同步载入左上编辑区看大图。在编辑区改了按法后，点预览图下方的「确定」，有改动时改动会存为这个和弦的「自定义」按法并自动选中、用于打包，没改动时不会误存成自定义；无论有没有改动，点「确定」或按回车都会跳到下一个序号的和弦继续选（最后一个和弦停在原处）。点「恢复」则放弃修改，回到载入时/上次确认后的按法。每个和弦最后还有一个「自定义」，点开是空白按法，自己点好再点「确定」即可。和弦串里出现和前面同名的和弦时，它的把位选项第一个就是「同上（=序号）」，小图画的就是源头当前选定的按法：点它就直接沿用，前面的之后改了按法，小图和实际打包用的按法都会跟着变；前面的还没选把位时「同上」小图留空、不可点。全部选完点打包，文件名按顺序编号，如 01-Cmaj7.png、02-Am7.png。圆点标注跟随和弦设置里的「圆点标注」选择（缩略图不带标注，导出的 PNG 带）。键盘（焦点不在输入框里时）：焦点始终在当前和弦的把位选项网格里，←/→ 在选项间线性移动（跨行连续），↑/↓ 按每行列数上下移动（到顶行/底行停住，不切换和弦），光标所在的选项即被选中并同步载入编辑区；回车 =「确定」，Cmd+Z（Windows 是 Ctrl+Z）=「恢复」。当前正在编辑的和弦卡片带金色边框，切换时列表会自动滚动跟随。做了一半可以点「保存工程」下载 JSON，下次点「打开工程」选那个文件就能接着改。打包下载的文件名是「歌名-KEY.zip」（如 Don't You Worry 'Bout a Thing-Ebm.zip，小调在根音后加 m、大调只写根音），ZIP 里有一个同名文件夹、所有 PNG 都在文件夹里，解压后直接得到这个文件夹；歌名留空时文件名兜底用「和弦图-日期时间」。歌曲名、KEY、图样颜色和把位偏好都会存进工程文件，打开工程时一并恢复。</p>
+        <p class="hint" data-i18n-t="batchLongHint">解析后点任意把位缩略图：会选中它，并同步载入左上编辑区看大图。在编辑区改了按法后，点预览图下方的「确定」，有改动时改动会存为这个和弦的「自定义」按法并自动选中、用于打包，没改动时不会误存成自定义；无论有没有改动，点「确定」或按回车都会跳到下一个序号的和弦继续选（最后一个和弦停在原处）。点「恢复」则放弃修改，回到载入时/上次确认后的按法。每个和弦最后还有一个「自定义」，点开是空白按法，自己点好再点「确定」即可。和弦串里出现和前面同名的和弦时，它的把位选项第一个就是「同上（=序号）」，小图画的就是源头当前选定的按法：点它就直接沿用，前面的之后改了按法，小图和实际打包用的按法都会跟着变；前面的还没选把位时「同上」小图留空、不可点。全部选完点打包，文件名按顺序编号，如 01-Cmaj7.png、02-Am7.png。圆点标注跟随和弦设置里的「圆点标注」选择（缩略图不带标注，导出的 PNG 带）。键盘（焦点不在输入框里时）：焦点始终在当前和弦的把位选项网格里，←/→ 在选项间线性移动（跨行连续），↑/↓ 按每行列数上下移动（到顶行/底行停住，不切换和弦），光标所在的选项即被选中并同步载入编辑区；回车 =「确定」，Cmd+Z（Windows 是 Ctrl+Z）=「恢复」。当前正在编辑的和弦卡片带金色边框，切换时列表会自动滚动跟随。做了一半可以点「保存工程」下载 JSON，下次点「打开工程」选那个文件就能接着改。打包下载的文件名是「歌名-调性.zip」，调性一律写全 maj / min（如 Don't You Worry 'Bout a Thing-Ebmin.zip、大调如 歌名-Dmaj.zip），ZIP 里有一个同名文件夹、所有 PNG 都在文件夹里，解压后直接得到这个文件夹；歌名留空时文件名兜底用「和弦图-日期时间-调性」，同样带上调性。保存工程的文件名同理：填了歌名就是「歌名-调性.json」，没填才用默认名。歌曲名、KEY、图样颜色和把位偏好都会存进工程文件，打开工程时一并恢复。</p>
         <p class="lookup-err" id="batchErr" role="alert"></p>
         <div id="batchList"></div>
         <button type="button" class="btn-export btn-zip" id="batchDownload" disabled data-i18n-t="batchDownloadEmpty">打包下载 PNG（ZIP）</button>
@@ -751,7 +751,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       projectOpenBtn: "Open project",
       projectFileAria: "Choose a project file",
       projectNote: "Projects store data only, no images — reopen one to pick up where you left off",
-      batchLongHint: "After parsing, click any voicing thumbnail to select it and load it into the editor at the top left for a closer look. If you change the fingering in the editor, press Confirm under the preview: a changed fingering is saved as that chord's “Custom” voicing and selected for export; if nothing changed, nothing is saved as Custom by mistake. Either way, Confirm (or Enter) moves you to the next chord in the progression (on the last chord you stay put). Reset throws your edits away and returns to the fingering as loaded / last confirmed. The last option for every chord is “Custom” — a blank diagram you finger yourself in the editor, then Confirm. When the same chord name appears again later in the progression, its first option is “Same as above (= number)”, whose thumbnail shows the earlier chord's currently selected fingering: click it to reuse that fingering, and if the earlier chord's fingering changes later, the thumbnail and the exported fingering follow automatically; until the earlier chord has a pick, Same as above stays blank and can't be clicked. When every chord has a pick, hit the download button — files are numbered in order, e.g. 01-Cmaj7.png, 02-Am7.png. Dot labels follow the “Dot labels” choice in Chord settings (thumbnails are unlabelled; exported PNGs carry the labels). Keyboard (when focus isn't in a text field): focus always stays in the current chord's voicing grid — ←/→ move through the options in order (flowing across rows), ↑/↓ move by one row (stopping at the top and bottom rows, never switching chords); the option under the cursor is selected and loaded into the editor. Enter = Confirm, Cmd+Z (Ctrl+Z on Windows) = Reset. The chord being edited gets a gold outline, and the list scrolls to follow it. Half-finished? Save project downloads a JSON file; Open project loads it later so you can continue. The download is named “Song title–KEY.zip” (e.g. Don't You Worry 'Bout a Thing-Ebm.zip — minor keys add an “m” after the root, major keys are just the root). The ZIP contains a folder of the same name with all the PNGs inside, so unzipping gives you that folder directly; with no song title, the name falls back to a default name stamped with the date and time. Song title, KEY, diagram color and voicing preference are all stored in the project file and restored when you open it.",
+      batchLongHint: "After parsing, click any voicing thumbnail to select it and load it into the editor at the top left for a closer look. If you change the fingering in the editor, press Confirm under the preview: a changed fingering is saved as that chord's “Custom” voicing and selected for export; if nothing changed, nothing is saved as Custom by mistake. Either way, Confirm (or Enter) moves you to the next chord in the progression (on the last chord you stay put). Reset throws your edits away and returns to the fingering as loaded / last confirmed. The last option for every chord is “Custom” — a blank diagram you finger yourself in the editor, then Confirm. When the same chord name appears again later in the progression, its first option is “Same as above (= number)”, whose thumbnail shows the earlier chord's currently selected fingering: click it to reuse that fingering, and if the earlier chord's fingering changes later, the thumbnail and the exported fingering follow automatically; until the earlier chord has a pick, Same as above stays blank and can't be clicked. When every chord has a pick, hit the download button — files are numbered in order, e.g. 01-Cmaj7.png, 02-Am7.png. Dot labels follow the “Dot labels” choice in Chord settings (thumbnails are unlabelled; exported PNGs carry the labels). Keyboard (when focus isn't in a text field): focus always stays in the current chord's voicing grid — ←/→ move through the options in order (flowing across rows), ↑/↓ move by one row (stopping at the top and bottom rows, never switching chords); the option under the cursor is selected and loaded into the editor. Enter = Confirm, Cmd+Z (Ctrl+Z on Windows) = Reset. The chord being edited gets a gold outline, and the list scrolls to follow it. Half-finished? Save project downloads a JSON file; Open project loads it later so you can continue. The download is named “Song title–Key.zip” with the key always spelled out in full as maj / min (e.g. Don't You Worry 'Bout a Thing-Ebmin.zip, or Song title-Dmaj.zip for a major key). The ZIP contains a folder of the same name with all the PNGs inside, so unzipping gives you that folder directly; with no song title, the name falls back to a default name stamped with the date, time and key. A saved project file follows the same rule: “Song title–Key.json” when a title is filled in, the default name otherwise. Song title, KEY, diagram color and voicing preference are all stored in the project file and restored when you open it.",
       secUsage: "Using the diagrams in your edit",
       usageTitle: "Using them in your edit",
       usageP1: "Export one PNG per chord. In your editor, put them on a <b>track above the video</b>, all at the <b>same size, in the same spot in the lower-left corner</b>.",
@@ -1538,19 +1538,24 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   batchModeMajorBtn.addEventListener("click", function(){ batchKeyState.mode = "major"; syncBatchKeyUI(); });
   batchModeMinorBtn.addEventListener("click", function(){ batchKeyState.mode = "minor"; syncBatchKeyUI(); });
 
-  /* ZIP base name: 歌名-KEY (major = root only, minor = root + "m");
-     empty song name falls back to a language-aware prefix + timestamp
-     (zh: 和弦图-日期时间, en: chords-datetime) */
+  /* ZIP base name: 歌名-调性, the key always spelled out in full
+     (major = root + "maj", minor = root + "min", e.g. 歌名-Dmaj /
+     歌名-Dmin); an empty song name falls back to a language-aware
+     prefix + timestamp, still carrying the key tag
+     (zh: 和弦图-日期时间-Dmaj, en: chords-datetime-Dmaj) */
   /* Song name with filename-illegal characters cleaned the same way for
      every download (ZIP and project JSON); "" when the field is empty. */
   function cleanSongName(){
     return document.getElementById("songName").value.trim()
       .replace(/[\\\/:*?"<>|]/g, "_").trim();
   }
+  function keyTag(){
+    return batchKeyState.root + (batchKeyState.mode === "minor" ? "min" : "maj");
+  }
   function zipBaseName(){
     var song = cleanSongName();
-    if (!song) return t("zipFallbackPrefix") + projectStamp();
-    return song + "-" + batchKeyState.root + (batchKeyState.mode === "minor" ? "m" : "");
+    if (!song) return t("zipFallbackPrefix") + projectStamp() + "-" + keyTag();
+    return song + "-" + keyTag();
   }
 
   /* ============ export buttons ============ */
@@ -2908,10 +2913,11 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
         };
       })
     };
-    /* File name: the song name when one is filled in (cleaned like the ZIP
+    /* File name: the song name plus the full key tag when a song name is
+       filled in (歌名-Dmaj.json / 歌名-Dmin.json, cleaned like the ZIP
        name), otherwise the default prefix + timestamp. */
     var songName = cleanSongName();
-    var fname = songName ? songName + ".json" : t("projectFilePrefix") + projectStamp() + ".json";
+    var fname = songName ? songName + "-" + keyTag() + ".json" : t("projectFilePrefix") + projectStamp() + ".json";
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
