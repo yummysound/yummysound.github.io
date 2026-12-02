@@ -358,7 +358,7 @@
               <button type="button" id="labelNote" aria-pressed="false" style="flex:1;padding:4px 4px;font-size:12.5px" data-i18n-t="labelNote">音名</button>
               <button type="button" id="labelDegree" aria-pressed="false" style="flex:1;padding:4px 4px;font-size:12.5px" data-i18n-t="labelDegree">音程</button>
             </div>
-            <p class="hint" style="margin-top:6px" data-i18n-t="labelHint">只标在按弦的圆点里，空弦/闷音不标。手指编号：1 食指 · 2 中指 · 3 无名指 · 4 小指（库把位用库里的指法数字；自己在编辑区改过的按法用估算）；音名按和弦拼写；音程是相对根音的度数（R、b3、5、b7、#11…）。</p>
+            <p class="hint" style="margin-top:6px" data-i18n-t="labelHint">标在按弦的圆点里；「音名」「音程」模式下空弦的 ○ 里也标（○ 会放大），闷音不标，「手指编号」模式下空弦不标。手指编号：1 食指 · 2 中指 · 3 无名指 · 4 小指（库把位用库里的指法数字；自己在编辑区改过的按法用估算）；音名按和弦拼写；音程是相对根音的度数（R、b3、5、b7、#11…）。</p>
           </div>
         </div>
 
@@ -466,6 +466,8 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   var FRET_H = 57, FRETS_SHOWN = 5;
   var GRID_BOTTOM = GRID_TOP + FRET_H * FRETS_SHOWN;
   var DOT_R = 16.5;
+  var OPEN_R = 6.5;          /* open-string ○ mark radius */
+  var OPEN_R_LABELED = 14.5; /* ○ enlarged to hold a note / degree label */
   var NAME_Y = 52, MARK_Y = 92;
 
   function stringX(i){ return GRID_LEFT + i * STRING_GAP; }        /* i: 0 = 6弦 … 5 = 1弦 */
@@ -641,7 +643,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       labelFinger: "Finger numbers",
       labelNote: "Note names",
       labelDegree: "Intervals",
-      labelHint: "Labels appear only inside fretted dots — never on open or muted strings. Finger numbers: 1 index · 2 middle · 3 ring · 4 pinky (library voicings use the library's own fingerings; fingerings you edit by hand are estimated). Note names follow the chord's spelling; intervals are degrees relative to the root (R, b3, 5, b7, #11…).",
+      labelHint: "Labels appear inside fretted dots; in Note name and Interval modes the open-string ○ carries the label too (the ○ grows to fit it). Muted strings are never labelled, and open strings stay blank in Finger numbers mode. Finger numbers: 1 index · 2 middle · 3 ring · 4 pinky (library voicings use the library's own fingerings; fingerings you edit by hand are estimated). Note names follow the chord's spelling; intervals are degrees relative to the root (R, b3, 5, b7, #11…).",
       allMute: "Mute all",
       allOpen: "All open",
       secPresets: "Common chords",
@@ -912,7 +914,16 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
         svg.appendChild(el("line", { x1:x-s, y1:y-s, x2:x+s, y2:y+s, stroke:INK, "stroke-width":3.4, "stroke-linecap":"round" }));
         svg.appendChild(el("line", { x1:x-s, y1:y+s, x2:x+s, y2:y-s, stroke:INK, "stroke-width":3.4, "stroke-linecap":"round" }));
       } else if (f === 0){
-        svg.appendChild(el("circle", { cx:x, cy:MARK_Y, r:6.5, fill:"none", stroke:INK, "stroke-width":3 }));
+        var olab = dotLabel(i, 0);
+        svg.appendChild(el("circle", { cx:x, cy:MARK_Y, r: olab ? OPEN_R_LABELED : OPEN_R, fill:"none", stroke:INK, "stroke-width":3 }));
+        if (olab){
+          var olfs = labelFontSize(olab);
+          var ot = el("text", { x:x, y:MARK_Y + olfs * 0.37, "text-anchor":"middle",
+            "font-size":olfs, "font-weight":700, fill:INK,
+            "font-family":"'PingFang SC','Microsoft YaHei',sans-serif" });
+          ot.textContent = olab;
+          svg.appendChild(ot);
+        }
       }
     }
 
@@ -1043,8 +1054,16 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
         ctx.moveTo(x-6.5, MARK_Y+6.5); ctx.lineTo(x+6.5, MARK_Y-6.5);
         ctx.stroke();
       } else if (f === 0){
+        var olab = dotLabel(i, 0);
         ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(x, MARK_Y, 6.5, 0, Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, MARK_Y, olab ? OPEN_R_LABELED : OPEN_R, 0, Math.PI*2); ctx.stroke();
+        if (olab){
+          var olfs = labelFontSize(olab);
+          ctx.fillStyle = INK;
+          ctx.font = "700 " + olfs + "px " + FONT;
+          ctx.textAlign = "center";
+          ctx.fillText(olab, x, MARK_Y + olfs * 0.37);
+        }
       }
     }
 
@@ -1873,11 +1892,16 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     }
     return SHARP_SPELL[pc];
   }
-  /* the text drawn inside one pressed dot ("" = no label).
-     Only pressed strings are labelled; open / muted strings never are. */
+  /* the text drawn inside one pressed dot ("" = no label). Open strings
+     (fret 0) are labelled too in note / degree modes — the label goes
+     inside the enlarged ○ mark; muted strings are never labelled, and
+     finger mode leaves open strings blank (no finger presses them). */
   function dotLabel(si, fret){
-    if (labelMode === "none" || fret === null || fret === 0) return "";
-    if (labelMode === "finger") return state.fingers[si] ? String(state.fingers[si]) : "";
+    if (labelMode === "none" || fret === null) return "";
+    if (labelMode === "finger"){
+      if (fret === 0) return "";
+      return state.fingers[si] ? String(state.fingers[si]) : "";
+    }
     var pc = (STRING_PC[si] + fret) % 12;
     var ctx = labelContext();
     if (labelMode === "note") return noteNameFor(pc, ctx);
