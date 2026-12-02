@@ -1,0 +1,2192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>和弦图生成器</title>
+<style>
+  :root{
+    --bg:#101014;
+    --panel:#1a1b21;
+    --panel-2:#22232b;
+    --line:#2e2f39;
+    --text:#f2f1ec;
+    --muted:#a7a5ad;
+    --faint:#6f6e78;
+    --accent:#d9a441;
+    --accent-ink:#1a1405;
+    --radius:14px;
+  }
+  *{ box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    line-height:1.55;
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){ min-height:2.25rem; }
+  button{ font-family:inherit; cursor:pointer; }
+  input,select{ font-family:inherit; }
+
+  .wrap{ max-width:1060px; margin:0 auto; padding:20px 16px 48px; }
+
+  header.top{ margin:6px 0 18px; }
+  header.top h1{ font-size:26px; line-height:1.25; margin:0 0 6px; letter-spacing:.02em; font-weight:800; }
+  header.top p{ margin:0; color:var(--muted); font-size:14px; max-width:640px; }
+
+  .layout{ display:grid; grid-template-columns:400px 1fr; gap:20px; align-items:start; }
+  @media (max-width:820px){ .layout{ grid-template-columns:1fr; } }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+  }
+  .card h2{ font-size:15px; margin:0 0 12px; font-weight:700; letter-spacing:.02em; }
+  .card h2 .sub{ color:var(--faint); font-weight:400; font-size:12.5px; margin-left:6px; }
+
+  /* ---------- preview ---------- */
+  .preview-card{ position:sticky; top:16px; }
+  @media (max-width:820px){ .preview-card{ position:static; } }
+  .stage{
+    border-radius:10px;
+    border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    padding:14px 8px;
+    transition:background .2s;
+  }
+  .stage.dark{ background:#131318; }
+  .stage.checker{
+    background-color:#26262e;
+    background-image:
+      linear-gradient(45deg,#1b1b21 25%,transparent 25%,transparent 75%,#1b1b21 75%),
+      linear-gradient(45deg,#1b1b21 25%,transparent 25%,transparent 75%,#1b1b21 75%);
+    background-size:28px 28px;
+    background-position:0 0,14px 14px;
+  }
+  .stage.light{ background:#e9e7e1; }
+  .stage.light-checker{
+    background-color:#ddd9d1;
+    background-image:
+      linear-gradient(45deg,#f0eee8 25%,transparent 25%,transparent 75%,#f0eee8 75%),
+      linear-gradient(45deg,#f0eee8 25%,transparent 25%,transparent 75%,#f0eee8 75%);
+    background-size:28px 28px;
+    background-position:0 0,14px 14px;
+  }
+  .stage svg{ width:min(300px,78vw); height:auto; display:block; }
+  .stage-tools{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .seg{ display:inline-flex; background:var(--panel-2); border:1px solid var(--line); border-radius:999px; padding:3px; gap:2px; }
+  .seg button{
+    border:0; background:transparent; color:var(--muted);
+    border-radius:999px; padding:4px 14px; font-size:13px; min-height:2rem;
+  }
+  .seg button[aria-pressed="true"]{ background:var(--text); color:#141419; font-weight:700; }
+  .alpha-note{ font-size:12.5px; color:var(--muted); margin:10px 0 0; }
+  .alpha-note b{ color:var(--text); font-weight:600; }
+  .range-warn{ display:none; font-size:12.5px; color:#e8b34b; margin:8px 0 0; }
+  .range-warn.show{ display:block; }
+
+  .export-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .btn-export{
+    border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink);
+    border-radius:10px; font-size:14.5px; font-weight:700; padding:10px 8px; min-height:3rem;
+  }
+  .btn-export small{ display:block; font-weight:500; font-size:11.5px; opacity:.75; margin-top:1px; }
+  .btn-export:active{ transform:translateY(1px); }
+  .btn-export.ghost{ background:transparent; color:var(--accent); }
+  .export-msg{ font-size:12.5px; color:var(--muted); margin:8px 0 0; min-height:1.2em; }
+
+  /* ---------- controls ---------- */
+  .stack{ display:flex; flex-direction:column; gap:20px; }
+  label.field-label{ display:block; font-size:13px; color:var(--muted); margin:0 0 6px; }
+  .name-input{
+    width:100%; background:var(--panel-2); border:1px solid var(--line); border-radius:10px;
+    color:var(--text); font-size:19px; font-weight:700; padding:10px 12px; outline:none;
+  }
+  .name-input:focus{ border-color:var(--accent); }
+
+  .strings-grid{ display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+  .str-cell{ text-align:center; }
+  .str-cell .lab{ font-size:12px; color:var(--muted); margin-bottom:5px; }
+  .str-cell .lab b{ color:var(--text); font-size:13px; }
+  .str-cell input{
+    width:100%; text-align:center; background:var(--panel-2); border:1px solid var(--line);
+    border-radius:10px; color:var(--text); font-size:17px; font-weight:700; padding:9px 2px; outline:none;
+    text-transform:lowercase;
+  }
+  .str-cell input:focus{ border-color:var(--accent); }
+  .str-cell input.bad{ border-color:#c2543a; }
+  .hint{ font-size:12.5px; color:var(--faint); margin:8px 0 0; }
+  .hint kbd{
+    background:var(--panel-2); border:1px solid var(--line); border-bottom-width:2px;
+    border-radius:5px; padding:0 5px; font-family:inherit; font-size:12px; color:var(--muted);
+  }
+
+  .row-2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px; }
+  @media (max-width:480px){ .row-2{ grid-template-columns:1fr; } }
+  .start-select{
+    width:100%; background:var(--panel-2); border:1px solid var(--line); border-radius:10px;
+    color:var(--text); font-size:16px; font-weight:600; padding:9px 10px; outline:none;
+  }
+  .start-select:focus{ border-color:var(--accent); }
+
+  .toggle-row{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:8px 12px;
+    min-height:3.25rem; cursor:pointer;
+  }
+  .toggle-row .t-text{ font-size:14.5px; font-weight:600; }
+  .toggle-row .t-sub{ font-size:12px; color:var(--muted); font-weight:400; display:block; }
+  .switch{ flex:none; display:inline-flex; }
+  .switch input{
+    -webkit-appearance:none; appearance:none;
+    position:relative; width:50px; height:30px; min-height:30px; margin:0; cursor:pointer;
+    border-radius:999px; background:#3a3b46; transition:background .18s; flex:none;
+  }
+  .switch input::after{
+    content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%;
+    background:#e9e8e2; transition:transform .18s;
+  }
+  .switch input:checked{ background:var(--accent); }
+  .switch input:checked::after{ transform:translateX(20px); }
+  .switch input:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .quick-row{ display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  .btn-small{
+    background:var(--panel-2); border:1px solid var(--line); color:var(--muted);
+    border-radius:999px; font-size:13px; padding:6px 14px;
+  }
+  .btn-small:hover{ color:var(--text); border-color:var(--faint); }
+
+  /* ---------- presets ---------- */
+  .preset-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  @media (max-width:560px){ .preset-grid{ grid-template-columns:repeat(3,1fr); } }
+  .preset{
+    background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    border-radius:10px; padding:9px 4px 7px; font-size:15px; font-weight:700; line-height:1.3;
+  }
+  .preset small{ display:block; font-size:11px; font-weight:400; color:var(--faint); letter-spacing:.04em; margin-top:1px; }
+  .preset:hover{ border-color:var(--faint); }
+  .preset.active{ border-color:var(--accent); color:var(--accent); }
+  .preset.active small{ color:var(--accent); opacity:.75; }
+
+  /* ---------- key selector (above the preset grid) ---------- */
+  .key-row{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .key-btn{
+    flex:1 1 42px; background:var(--panel-2); border:1px solid var(--line); color:var(--muted);
+    border-radius:8px; padding:5px 2px; font-size:14px; font-weight:600; min-height:2.1rem;
+  }
+  .key-btn:hover{ color:var(--text); border-color:var(--faint); }
+  .key-btn[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700; }
+  .mode-row{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .mode-row .mode-label{ font-size:13px; color:var(--muted); }
+  .key-caption{ font-size:12.5px; color:var(--faint); margin:0 0 10px; line-height:1.6; }
+  .key-caption:empty{ display:none; }
+
+  /* ---------- lookup & batch ---------- */
+  .lookup-row{ display:flex; gap:10px; }
+  .lookup-row .name-input{ flex:1; font-size:17px; min-width:0; }
+  .btn-lookup{
+    flex:none; background:var(--accent); color:var(--accent-ink); border:1px solid var(--accent);
+    border-radius:10px; font-size:15px; font-weight:700; padding:8px 20px;
+  }
+  .btn-lookup:active{ transform:translateY(1px); }
+  .lookup-err{ display:none; font-size:13px; color:#e88a6d; margin:10px 0 0; }
+  .lookup-err.show{ display:block; }
+  .results-title{ font-size:13px; color:var(--muted); margin:14px 0 8px; }
+  .results-title:empty{ display:none; }
+  .voicing-grid{ display:flex; flex-wrap:wrap; gap:10px; }
+  .voicing-grid:empty{ display:none; }
+  .voicing-thumb{
+    background:#141419; border:1px solid var(--line); border-radius:10px;
+    padding:8px 8px 6px; cursor:pointer; text-align:center; color:var(--muted);
+    font-size:12px; line-height:1.35;
+  }
+  .voicing-thumb svg{ width:74px; height:auto; display:block; margin:0 auto 4px; }
+  /* black diagrams need a light thumbnail backing to stay readable */
+  body.ink-black .voicing-thumb{ background:#e9e7e1; }
+  .voicing-thumb:hover{ border-color:var(--faint); }
+  .voicing-thumb.selected{ border-color:var(--accent); color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .batch-actions{ display:flex; align-items:center; gap:12px; margin-top:12px; flex-wrap:wrap; }
+  .project-actions{ display:flex; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  .btn-project{
+    background:var(--panel-2); border:1px solid var(--accent); color:var(--accent);
+    border-radius:10px; font-size:14px; font-weight:700; padding:8px 18px; min-height:2.6rem;
+  }
+  .btn-project.ghost{ border-color:var(--line); color:var(--text); }
+  .btn-project:active{ transform:translateY(1px); }
+  .project-note{ font-size:12.5px; color:var(--faint); }
+  .batch-item{ border-top:1px solid var(--line); padding:14px 0 6px; margin-top:14px; }
+  /* the chord currently loaded in the main editor (driven by editTarget,
+     re-applied on every render so it survives list re-renders) */
+  .batch-item.current{ border-radius:8px; box-shadow:0 0 0 2px var(--accent); background:rgba(217,164,65,.05); }
+  .batch-head{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .batch-head .b-name{ font-size:16px; font-weight:700; }
+  .batch-head .b-name .b-idx{ color:var(--faint); font-weight:600; margin-right:8px; font-size:13px; }
+  .batch-head .b-status{ font-size:12.5px; color:var(--faint); flex:none; }
+  .batch-head .b-status.done{ color:var(--accent); font-weight:600; }
+  .batch-item.bad .b-name{ color:#e88a6d; }
+  .btn-zip{ width:100%; margin-top:16px; }
+  .btn-zip:disabled{ opacity:.45; cursor:not-allowed; }
+  .edit-actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .btn-confirm-main{
+    background:var(--accent); color:var(--accent-ink); border:1px solid var(--accent);
+    border-radius:10px; font-size:15px; font-weight:700; padding:10px 8px; min-height:3rem;
+  }
+  .btn-confirm-main:active:not(:disabled){ transform:translateY(1px); }
+  .btn-restore{
+    background:transparent; color:var(--text); border:1px solid var(--line);
+    border-radius:10px; font-size:15px; font-weight:600; padding:10px 8px; min-height:3rem;
+  }
+  .btn-restore:active:not(:disabled){ transform:translateY(1px); }
+  .edit-actions button:disabled{ opacity:.38; cursor:not-allowed; }
+  .edit-status{ font-size:12.5px; color:var(--muted); margin:8px 0 0; }
+  .edit-status:empty{ display:none; }
+  .edit-status .dirty-flag{ color:var(--accent); font-weight:600; }
+  .voicing-thumb.custom-thumb{ border-style:dashed; }
+  .voicing-thumb.same-thumb{ border-style:dotted; }
+  .voicing-thumb:disabled{ opacity:.42; cursor:not-allowed; }
+  .voicing-thumb:disabled:hover{ border-color:var(--line); }
+  @media (max-width:480px){ .lookup-row{ flex-direction:column; } .btn-lookup{ width:100%; } }
+
+  /* ---------- usage ---------- */
+  .usage p{ margin:0 0 8px; font-size:14px; color:#d8d7d2; }
+  .usage p:last-child{ margin-bottom:0; }
+  .usage b{ color:var(--text); }
+  footer.foot{ margin-top:22px; font-size:12.5px; color:var(--faint); text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>和弦图生成器</h1>
+    <p>生成视频左下角用的和弦跟随框：图样有白色、黑色两种可选、透明底 PNG，和 chordpic 同款样式。可以直接打和弦名看各个把位的按法，也可以输入一串和弦逐个选把位、打包下载。改好一个和弦导一张图，剪辑里在和弦切换的那一帧硬切换图。</p>
+  </header>
+
+  <div class="layout">
+
+    <!-- ===== Preview ===== -->
+    <section class="card preview-card" aria-label="预览与导出">
+      <h2>预览 <span class="sub" id="inkSub">白色图样 · 透明底</span></h2>
+      <div class="stage checker" id="stage">
+        <svg id="diagram" viewBox="0 0 360 480" role="img" aria-label="和弦图预览"></svg>
+      </div>
+      <p class="range-warn" id="rangeWarn">⚠ 有按弦品格超出了当前显示的 5 品范围，请调大或调小「起始品格」。</p>
+      <div class="stage-tools">
+        <div class="seg" role="group" aria-label="预览背景">
+          <button type="button" id="bgChecker" aria-pressed="true">棋盘格</button>
+          <button type="button" id="bgDark" aria-pressed="false">深色</button>
+        </div>
+        <span style="font-size:12.5px;color:var(--faint)">点顶部标记切换空弦/闷音，点指板格子改按法</span>
+      </div>
+      <p class="alpha-note">导出的 PNG <b>背景透明</b>，棋盘格只是预览衬底，不会进图。</p>
+      <div class="edit-actions">
+        <button type="button" class="btn-confirm-main" id="editConfirm" disabled>确定</button>
+        <button type="button" class="btn-restore" id="editRestore" disabled>恢复</button>
+      </div>
+      <p class="edit-status" id="editStatus" aria-live="polite"></p>
+      <div class="mode-row" style="margin-top:14px;margin-bottom:0">
+        <span class="mode-label">图样颜色</span>
+        <div class="seg" role="group" aria-label="图样颜色（单张与批量共用）">
+          <button type="button" id="inkWhite" aria-pressed="true">白色</button>
+          <button type="button" id="inkBlack" aria-pressed="false">黑色</button>
+        </div>
+        <span style="font-size:12.5px;color:var(--faint)">深色视频用白色，浅色视频用黑色</span>
+      </div>
+      <div class="export-row">
+        <button type="button" class="btn-export" id="dl2">下载 PNG · 2x<small>720 × 960</small></button>
+        <button type="button" class="btn-export ghost" id="dl3">下载 PNG · 3x<small>1080 × 1440</small></button>
+      </div>
+      <p class="export-msg" id="exportMsg" aria-live="polite"></p>
+    </section>
+
+    <!-- ===== Controls ===== -->
+    <div class="stack">
+
+      <section class="card" aria-label="按名字找和弦">
+        <h2>打名字找和弦 <span class="sub">自动列出全部把位，点一个载入编辑</span></h2>
+        <p class="hint" style="margin:0 0 12px">12 品以内所有符合条件的把位都会列出（和弦音齐全、且通过真人可按性过滤：按弦不同品格数 ≤ 3、等于 4 时最低品须至少 2 根弦同按可横按；跨度 ≤ 4、低把位（最低品 ≤ 3）跨度 ≤ 3；发声弦之间夹的闷音 ≤ 1 根），不截断、不受把位偏好影响；按起始品格从低到高排序，同一把位开放弦多的排在前面。</p>
+        <div class="lookup-row">
+          <input class="name-input" id="lookupInput" type="text" autocomplete="off" spellcheck="false" placeholder="如 Cmaj7、F#m7b5、Eb9、G/B" aria-label="输入和弦名查找把位" />
+          <button type="button" class="btn-lookup" id="lookupBtn">查找把位</button>
+        </div>
+        <p class="hint">支持大三、m、7、maj7、m7、9、11、13、6、add9、sus4、sus2、dim、dim7、aug、m7b5、7b9、7#9 和 / 低音转位等常见写法。</p>
+        <p class="lookup-err" id="lookupErr" role="alert"></p>
+        <p class="results-title" id="lookupTitle"></p>
+        <div class="voicing-grid" id="lookupResults"></div>
+      </section>
+
+      <section class="card" aria-label="和弦设置">
+        <h2>和弦设置</h2>
+        <label class="field-label" for="chordName">和弦名（显示在图的上方）</label>
+        <input class="name-input" id="chordName" type="text" autocomplete="off" spellcheck="false" />
+
+        <div style="margin-top:18px">
+          <span class="field-label">每根弦的品格 · 从 6 弦（最粗）到 1 弦（最细）</span>
+          <div class="strings-grid" id="stringsGrid"></div>
+          <p class="hint"><kbd>x</kbd> = 闷音（不弹）&nbsp;·&nbsp; <kbd>0</kbd> = 空弦 &nbsp;·&nbsp; 数字 = 按的品格（填实际品格数，如 11）</p>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="startFret">起始品格（指板最上面一格是第几品）</label>
+            <select class="start-select" id="startFret"></select>
+          </div>
+          <div>
+            <span class="field-label">指法数字</span>
+            <label class="toggle-row" for="fingerToggle">
+              <span class="t-text">在圆点里显示手指编号<span class="t-sub">1 食指 · 2 中指 · 3 无名指 · 4 小指</span></span>
+              <span class="switch">
+                <input type="checkbox" id="fingerToggle" aria-label="显示手指编号" />
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="quick-row">
+          <button type="button" class="btn-small" id="allMute">全部闷音</button>
+          <button type="button" class="btn-small" id="allOpen">全部空弦</button>
+        </div>
+      </section>
+
+      <section class="card" aria-label="常用和弦预设">
+        <h2>常用和弦 <span class="sub">先选调，下方是该调的顺阶和弦，点一下载入，可再微调</span></h2>
+        <div class="key-row" id="keyRow" role="group" aria-label="选择调（Key）"></div>
+        <div class="mode-row">
+          <span class="mode-label">调式</span>
+          <div class="seg" role="group" aria-label="大调或小调">
+            <button type="button" id="modeMajor" aria-pressed="true">大调</button>
+            <button type="button" id="modeMinor" aria-pressed="false">小调</button>
+          </div>
+        </div>
+        <p class="key-caption" id="keyCaption"></p>
+        <div class="preset-grid" id="presetGrid"></div>
+      </section>
+
+      <section class="card" aria-label="和弦串批量打包">
+        <h2>和弦串批量打包 <span class="sub">逐个选把位，一次下载 ZIP</span></h2>
+        <div class="row-2" style="margin-top:0;margin-bottom:16px">
+          <div>
+            <label class="field-label" for="songName">歌曲名（用于打包文件名）</label>
+            <input class="name-input" id="songName" type="text" autocomplete="off" spellcheck="false" placeholder="如 Don't You Worry 'Bout a Thing" style="font-size:16px" />
+          </div>
+          <div>
+            <span class="field-label">KEY（歌曲的调）</span>
+            <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
+              <select class="start-select" id="batchKeyRoot" style="flex:1;min-width:90px" aria-label="选择 KEY 根音"></select>
+              <div class="seg" role="group" aria-label="KEY 大调或小调">
+                <button type="button" id="batchModeMajor" aria-pressed="true">大调</button>
+                <button type="button" id="batchModeMinor" aria-pressed="false">小调</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="mode-row" style="margin-bottom:6px">
+          <span class="mode-label">把位偏好</span>
+          <div class="seg" role="group" aria-label="把位偏好（仅影响批量打包）">
+            <button type="button" id="prefOpen" aria-pressed="true">开放和弦为主</button>
+            <button type="button" id="prefClosed" aria-pressed="false">封闭和弦为主</button>
+          </div>
+        </div>
+        <p class="hint" style="margin:0 0 14px">只决定这里每个和弦哪些把位被选进候选集（以及行排满时的补位/削减），不决定显示顺序：候选一律按起始品格从低到高排列（第 2 品起、第 3 品起……一直到高把位），同一起始品格内按偏好顺序排。生成把位默认最多 10 个，开放为主优先选含空弦的低把位进候选集，封闭为主优先选无空弦、全按弦的横按把位。切换后未确认的候选集会重新选取，已选好的不动。「打名字找和弦」不受此偏好影响、始终显示全部把位。每个和弦的候选网格按每行 5 个排满整行：同上 + 生成把位 + 自定义的总数必须是 5 的整数倍，不留残行——最后一行不满时先从候选池补生成把位填满（此时可超过 10 个），候选池不够时则削减生成把位退回上一整行。</p>
+        <label class="field-label" for="batchInput">输入一串和弦（空格或逗号分隔）</label>
+        <input class="name-input" id="batchInput" type="text" autocomplete="off" spellcheck="false" placeholder="如 Cmaj7 Am7 Dm7 G7" style="font-size:16px" />
+        <div class="batch-actions">
+          <button type="button" class="btn-lookup" id="batchParseBtn">解析和弦串</button>
+          <div class="seg" role="group" aria-label="批量导出倍率">
+            <button type="button" id="batchScale2" aria-pressed="true">2x · 720×960</button>
+            <button type="button" id="batchScale3" aria-pressed="false">3x · 1080×1440</button>
+          </div>
+        </div>
+        <div class="project-actions">
+          <button type="button" class="btn-project" id="projectSaveBtn">保存工程</button>
+          <button type="button" class="btn-project ghost" id="projectOpenBtn">打开工程</button>
+          <input type="file" id="projectFileInput" accept=".json,application/json" style="display:none" aria-label="选择工程文件" />
+          <span class="project-note">工程只存数据不存图片，下次打开可继续改</span>
+        </div>
+        <p class="hint">解析后点任意把位缩略图：会选中它，并同步载入左上编辑区看大图。在编辑区改了按法后，点预览图下方的「确定」，有改动时改动会存为这个和弦的「自定义」按法并自动选中、用于打包，没改动时不会误存成自定义；无论有没有改动，点「确定」或按回车都会跳到下一个序号的和弦继续选（最后一个和弦停在原处）。点「恢复」则放弃修改，回到载入时/上次确认后的按法。每个和弦最后还有一个「自定义」，点开是空白按法，自己点好再点「确定」即可。和弦串里出现和前面同名的和弦时，它的把位选项第一个就是「同上（=序号）」，小图画的就是源头当前选定的按法：点它就直接沿用，前面的之后改了按法，小图和实际打包用的按法都会跟着变；前面的还没选把位时「同上」小图留空、不可点。全部选完点打包，文件名按顺序编号，如 01-Cmaj7.png、02-Am7.png。指法数字跟随和弦设置里的「指法数字」开关。键盘（焦点不在输入框里时）：焦点始终在当前和弦的把位选项网格里，←/→ 在选项间线性移动（跨行连续），↑/↓ 按每行列数上下移动（到顶行/底行停住，不切换和弦），光标所在的选项即被选中并同步载入编辑区；回车 =「确定」，Cmd+Z（Windows 是 Ctrl+Z）=「恢复」。当前正在编辑的和弦卡片带金色边框，切换时列表会自动滚动跟随。做了一半可以点「保存工程」下载 JSON，下次点「打开工程」选那个文件就能接着改。打包下载的文件名是「歌名-KEY.zip」（如 Don't You Worry 'Bout a Thing-Ebm.zip，小调在根音后加 m、大调只写根音），ZIP 里有一个同名文件夹、所有 PNG 都在文件夹里，解压后直接得到这个文件夹；歌名留空时文件名兜底用「和弦图-日期时间」。歌曲名、KEY、图样颜色和把位偏好都会存进工程文件，打开工程时一并恢复。</p>
+        <p class="lookup-err" id="batchErr" role="alert"></p>
+        <div id="batchList"></div>
+        <button type="button" class="btn-export btn-zip" id="batchDownload" disabled>打包下载 PNG（ZIP）</button>
+        <p class="export-msg" id="batchMsg" aria-live="polite"></p>
+      </section>
+
+      <section class="card usage" aria-label="剪辑用法">
+        <h2>剪辑里怎么用</h2>
+        <p>把每个和弦各导一张 PNG，在剪辑软件里放到<b>视频上方的轨道</b>，全部摆在<b>左下角同一位置、同样的大小</b>。</p>
+        <p>在每个<b>和弦切换的那一帧</b>剪断、换下一张图，不要加动画，硬切就是跟随感。所有图尺寸一致，框才不会跳。</p>
+      </section>
+
+    </div>
+  </div>
+
+  <footer class="foot">全部在本机浏览器里生成，不上传、不保存。</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============ geometry (base canvas 360 x 480) ============ */
+  var W = 360, H = 480;
+  var GRID_LEFT = 66, GRID_RIGHT = 282, GRID_TOP = 118;
+  var STRING_GAP = (GRID_RIGHT - GRID_LEFT) / 5;   /* 43.2 */
+  var FRET_H = 57, FRETS_SHOWN = 5;
+  var GRID_BOTTOM = GRID_TOP + FRET_H * FRETS_SHOWN;
+  var DOT_R = 16.5;
+  var NAME_Y = 52, MARK_Y = 92;
+
+  function stringX(i){ return GRID_LEFT + i * STRING_GAP; }        /* i: 0 = 6弦 … 5 = 1弦 */
+  function rowCenterY(row){ return GRID_TOP + (row - 0.5) * FRET_H; } /* row: 1..5 */
+
+  /* ============ presets ============ */
+  /* frets / fingers: index 0 = 6弦 … 5 = 1弦; null = 闷音 x, 0 = 空弦 */
+  var PRESETS = [
+    { name:"C",        code:"x32010", start:1, frets:[null,3,2,0,1,0],       fingers:[null,3,2,0,1,0] },
+    { name:"G",        code:"320003", start:1, frets:[3,2,0,0,0,3],          fingers:[2,1,0,0,0,3] },
+    { name:"Am",       code:"x02210", start:1, frets:[null,0,2,2,1,0],       fingers:[null,0,2,3,1,0] },
+    { name:"F",        code:"133211", start:1, frets:[1,3,3,2,1,1],          fingers:[1,3,4,2,1,1] },
+    { name:"Dm7",      code:"xx0211", start:1, frets:[null,null,0,2,1,1],    fingers:[null,null,0,2,1,1] },
+    { name:"G7",       code:"320001", start:1, frets:[3,2,0,0,0,1],          fingers:[3,2,0,0,0,1] },
+    { name:"Am7",      code:"x02010", start:1, frets:[null,0,2,0,1,0],       fingers:[null,0,2,0,1,0] },
+    { name:"Em7",      code:"022000", start:1, frets:[0,2,2,0,0,0],          fingers:[0,2,3,0,0,0] },
+    { name:"Cmaj7",    code:"x32000", start:1, frets:[null,3,2,0,0,0],       fingers:[null,3,2,0,0,0] },
+    { name:"Fmaj7",    code:"xx3210", start:1, frets:[null,null,3,2,1,0],    fingers:[null,null,3,2,1,0] },
+    { name:"Bm7",      code:"x24232", start:2, frets:[null,2,4,2,3,2],       fingers:[null,1,3,1,2,1] },
+    { name:"Gm7",      code:"355333", start:3, frets:[3,5,5,3,3,3],          fingers:[1,3,4,1,1,1] },
+    { name:"Fm7",      code:"131111", start:1, frets:[1,3,1,1,1,1],          fingers:[1,3,1,1,1,1] },
+    { name:"Bbmaj7",   code:"x13231", start:1, frets:[null,1,3,2,3,1],       fingers:[null,1,3,2,4,1] },
+    { name:"Ebmaj9",   code:"x68786", start:6, frets:[null,6,8,7,8,6],       fingers:[null,1,3,2,4,1] },
+    { name:"Ebm(maj7)",code:"11·10·9·8·x·x", start:8, frets:[11,10,9,8,null,null], fingers:[4,3,2,1,null,null] }
+  ];
+
+  /* ============ key / scale-degree chords （常用和弦按调生成） ============ */
+  var KEY_ROOTS = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+  var KEY_ROOT_PC = { C:0, Db:1, D:2, Eb:3, E:4, F:5, Gb:6, G:7, Ab:8, A:9, Bb:10, B:11 };
+  var SHARP_SPELL = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  var FLAT_SPELL  = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+  var MAJOR_SHARP_KEYS = { G:1, D:1, A:1, E:1, B:1 };
+  var MINOR_SHARP_KEYS = { A:1, E:1, B:1 };
+  /* [与主音的半音距离, 和弦性质后缀, 级数] —— 小调的 V 级用和声小调的大五和弦 */
+  var MAJOR_DEGREES = [
+    [0,"maj7","I"],[2,"m7","ii"],[4,"m7","iii"],[5,"maj7","IV"],[7,"7","V"],[9,"m7","vi"],[11,"m7b5","vii"]
+  ];
+  var MINOR_DEGREES = [
+    [0,"m7","i"],[2,"m7b5","ii"],[3,"maj7","III"],[5,"m7","iv"],[7,"7","V"],[8,"maj7","VI"],[10,"7","VII"]
+  ];
+  var keyState = { root:"C", mode:"major" };
+  var currentChords = [];   /* [{name, roman, code, frets, start}] shown in the grid */
+
+  /* ============ global display / generation settings ============ */
+  var inkState = "white";        /* 图样颜色：white 白色 / black 黑色（单张与批量共用） */
+  var voicingPref = "open";      /* 把位偏好：open 开放和弦为主 / closed 封闭和弦为主 */
+  var batchKeyState = { root:"C", mode:"major" };  /* 批量打包用的歌曲 KEY */
+  function inkHex(){ return inkState === "black" ? "#000000" : "#ffffff"; }
+  /* finger numbers sit inside the dots, so they take the opposite ink */
+  function fingerInk(){ return inkState === "black" ? "#ffffff" : "#141419"; }
+
+  /* spelling follows the key signature: sharp keys spell with #, flat keys with b
+     (a minor key follows its relative major's signature) */
+  function spellTable(){
+    if (keyState.mode === "major") return MAJOR_SHARP_KEYS[keyState.root] ? SHARP_SPELL : FLAT_SPELL;
+    return MINOR_SHARP_KEYS[keyState.root] ? SHARP_SPELL : FLAT_SPELL;
+  }
+  function fretsCode(frets){
+    var wide = false;
+    frets.forEach(function(f){ if (f !== null && f > 9) wide = true; });
+    return frets.map(function(f){ return f === null ? "x" : String(f); }).join(wide ? "·" : "");
+  }
+  /* the scale-degree seventh chords of the selected key; each cell's fingering
+     is the first voicing from the same generator the name lookup uses */
+  function buildKeyChords(){
+    var table = spellTable();
+    var tonicPc = KEY_ROOT_PC[keyState.root];
+    var degs = keyState.mode === "major" ? MAJOR_DEGREES : MINOR_DEGREES;
+    var out = [];
+    degs.forEach(function(d){
+      var name = table[(tonicPc + d[0]) % 12] + d[1];
+      var parsed = parseChord(name);
+      var vs = parsed ? generateVoicings(parsed, 1, { pref: "open" }) : [];
+      if (vs.length) out.push({ name:name, roman:d[2], code:fretsCode(vs[0].frets), frets:vs[0].frets, start:vs[0].start });
+    });
+    return out;
+  }
+
+  /* ============ state ============ */
+  var state = {
+    name: "",
+    frets: [null,null,null,null,null,null],
+    fingers: [null,null,null,null,null,null],
+    startFret: 1,
+    showFingers: false,
+    activePreset: -1
+  };
+
+  /* batch slot currently loaded into the main editor, or null.
+     { item:<batch index>, kind:"gen", index:<voicing index> } | { item:<batch index>, kind:"custom" }
+     | { item:<batch index>, kind:"same" } (live reference to the first earlier same-name item) */
+  var editTarget = null;
+
+  /* load a chord (name + frets + start fret) into the main editor */
+  function loadChordData(name, frets, start, fingers){
+    editTarget = null;
+    state.name = name;
+    state.frets = frets.slice();
+    state.fingers = fingers ? fingers.slice() : autoFingers(state.frets);
+    state.startFret = start;
+    state.activePreset = -1;
+    syncControls();
+    render();
+  }
+
+  /* load one of the key grid's scale-degree chords and mark its cell active */
+  function loadKeyChord(idx){
+    var c = currentChords[idx];
+    if (!c) return;
+    loadChordData(c.name, c.frets, c.start, null);
+    state.activePreset = idx;
+    markActivePreset();
+  }
+
+  /* load an arbitrary voicing into the main editor (name + frets + start fret) */
+  function loadIntoEditor(name, frets, start){
+    state.name = name;
+    state.frets = frets.slice();
+    state.fingers = autoFingers(state.frets);
+    state.startFret = start;
+    state.activePreset = -1;
+    syncControls();
+    render();
+  }
+
+  /* heuristic fingers for manual edits: lowest fret = 1, next = 2 … */
+  function autoFingers(frets){
+    var uniq = [];
+    frets.forEach(function(f){ if (f !== null && f > 0 && uniq.indexOf(f) === -1) uniq.push(f); });
+    uniq.sort(function(a,b){ return a-b; });
+    return frets.map(function(f){
+      if (f === null) return null;
+      if (f === 0) return 0;
+      return Math.min(uniq.indexOf(f) + 1, 4);
+    });
+  }
+
+  /* barre groups: contiguous strings sharing the same pressed fret, length >= 2 */
+  function barreGroups(frets){
+    var groups = [];
+    var i = 0;
+    while (i < 6){
+      var f = frets[i];
+      if (f !== null && f > 0){
+        var j = i;
+        while (j + 1 < 6 && frets[j + 1] === f) j++;
+        if (j > i) groups.push({ from:i, to:j, fret:f });
+        i = j + 1;
+      } else i++;
+    }
+    return groups;
+  }
+  function inBarre(groups, idx){
+    for (var k = 0; k < groups.length; k++) if (idx >= groups[k].from && idx <= groups[k].to) return groups[k];
+    return null;
+  }
+  function outOfRange(){
+    for (var i = 0; i < 6; i++){
+      var f = state.frets[i];
+      if (f !== null && f > 0){
+        var row = f - state.startFret + 1;
+        if (row < 1 || row > FRETS_SHOWN) return true;
+      }
+    }
+    return false;
+  }
+
+  /* ============ SVG preview ============ */
+  var svg = document.getElementById("diagram");
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs){
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  function render(){
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var groups = barreGroups(state.frets);
+    var INK = inkHex(), FINK = fingerInk();
+
+    /* chord name */
+    var t = el("text", { x: W/2, y: NAME_Y, "text-anchor":"middle",
+      "font-size": 40, "font-weight": 800, fill:INK,
+      "font-family":"'PingFang SC','Microsoft YaHei',sans-serif" });
+    t.textContent = state.name || "";
+    svg.appendChild(t);
+
+    /* x / o marks */
+    for (var i = 0; i < 6; i++){
+      var f = state.frets[i], x = stringX(i);
+      if (f === null){
+        var s = 6.5, y = MARK_Y;
+        svg.appendChild(el("line", { x1:x-s, y1:y-s, x2:x+s, y2:y+s, stroke:INK, "stroke-width":3.4, "stroke-linecap":"round" }));
+        svg.appendChild(el("line", { x1:x-s, y1:y+s, x2:x+s, y2:y-s, stroke:INK, "stroke-width":3.4, "stroke-linecap":"round" }));
+      } else if (f === 0){
+        svg.appendChild(el("circle", { cx:x, cy:MARK_Y, r:6.5, fill:"none", stroke:INK, "stroke-width":3 }));
+      }
+    }
+
+    /* grid: frets (horizontal) */
+    for (var r = 0; r <= FRETS_SHOWN; r++){
+      var y = GRID_TOP + r * FRET_H;
+      var isNut = (r === 0 && state.startFret === 1);
+      svg.appendChild(el("line", { x1:GRID_LEFT, y1:y, x2:GRID_RIGHT, y2:y,
+        stroke:INK, "stroke-width": isNut ? 9 : 2.6 }));
+    }
+    /* grid: strings (vertical) */
+    for (var c = 0; c < 6; c++){
+      svg.appendChild(el("line", { x1:stringX(c), y1:GRID_TOP, x2:stringX(c), y2:GRID_BOTTOM,
+        stroke:INK, "stroke-width":2.6 }));
+    }
+
+    /* barres */
+    groups.forEach(function(g){
+      var row = g.fret - state.startFret + 1;
+      if (row < 1 || row > FRETS_SHOWN) return;
+      var y = rowCenterY(row);
+      svg.appendChild(el("line", { x1:stringX(g.from), y1:y, x2:stringX(g.to), y2:y,
+        stroke:INK, "stroke-width": DOT_R * 2, "stroke-linecap":"round" }));
+    });
+
+    /* dots + finger numbers */
+    for (var d = 0; d < 6; d++){
+      var df = state.frets[d];
+      if (df === null || df === 0) continue;
+      var drow = df - state.startFret + 1;
+      if (drow < 1 || drow > FRETS_SHOWN) continue;
+      var cx = stringX(d), cy = rowCenterY(drow);
+      if (!inBarre(groups, d)){
+        svg.appendChild(el("circle", { cx:cx, cy:cy, r:DOT_R, fill:INK }));
+      }
+      if (state.showFingers && state.fingers[d]){
+        var ft = el("text", { x:cx, y:cy + 7.5, "text-anchor":"middle",
+          "font-size":20, "font-weight":700, fill:FINK,
+          "font-family":"'PingFang SC','Microsoft YaHei',sans-serif" });
+        ft.textContent = state.fingers[d];
+        svg.appendChild(ft);
+      }
+    }
+
+    /* Nfr label */
+    if (state.startFret > 1){
+      var lt = el("text", { x: GRID_RIGHT + 16, y: rowCenterY(1) + 8,
+        "font-size":23, "font-weight":600, fill:INK,
+        "font-family":"'PingFang SC','Microsoft YaHei',sans-serif" });
+      lt.textContent = state.startFret + "fr";
+      svg.appendChild(lt);
+    }
+
+    /* click targets: one rect per cell */
+    for (var ci = 0; ci < 6; ci++){
+      for (var ri = 1; ri <= FRETS_SHOWN; ri++){
+        (function(si, row){
+          var rect = el("rect", {
+            x: stringX(si) - STRING_GAP/2, y: GRID_TOP + (row-1)*FRET_H,
+            width: STRING_GAP, height: FRET_H, fill:"transparent", style:"cursor:pointer"
+          });
+          rect.addEventListener("click", function(){
+            var target = state.startFret + row - 1;
+            state.frets[si] = (state.frets[si] === target) ? null : target;
+            state.fingers = autoFingers(state.frets);
+            state.activePreset = -1;
+            syncControls(); render();
+          });
+          svg.appendChild(rect);
+        })(ci, ri);
+      }
+    }
+
+    /* click targets: the ○ / × mark above each string toggles open <-> muted;
+       on a string with a pressed dot it clears the dot and mutes the string */
+    for (var mi = 0; mi < 6; mi++){
+      (function(si){
+        var mrect = el("rect", {
+          x: stringX(si) - STRING_GAP/2, y: MARK_Y - 18,
+          width: STRING_GAP, height: GRID_TOP - (MARK_Y - 18),
+          fill:INK, "fill-opacity": 0, rx: 8, style:"cursor:pointer"
+        });
+        var mt = el("title", {});
+        mt.textContent = "点一下切换空弦 / 闷音（有按点时点这里会清掉按点）";
+        mrect.appendChild(mt);
+        mrect.addEventListener("mouseenter", function(){ mrect.setAttribute("fill-opacity", "0.10"); });
+        mrect.addEventListener("mouseleave", function(){ mrect.setAttribute("fill-opacity", "0"); });
+        mrect.addEventListener("click", function(){
+          state.frets[si] = (state.frets[si] === null) ? 0 : null;
+          state.fingers = autoFingers(state.frets);
+          state.activePreset = -1;
+          syncControls(); render();
+        });
+        svg.appendChild(mrect);
+      })(mi);
+    }
+
+    document.getElementById("rangeWarn").className = "range-warn" + (outOfRange() ? " show" : "");
+    markActivePreset();
+    refreshEditBar();
+  }
+
+  /* ============ canvas drawing (export) ============ */
+  function drawDiagram(ctx, scale){
+    ctx.save();
+    ctx.scale(scale, scale);
+    ctx.clearRect(0, 0, W, H);
+    var groups = barreGroups(state.frets);
+    var INK = inkHex(), FINK = fingerInk();
+    var FONT = "'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif";
+
+    /* name */
+    ctx.fillStyle = INK;
+    ctx.font = "800 40px " + FONT;
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(state.name || "", W/2, NAME_Y);
+
+    /* marks */
+    ctx.strokeStyle = INK; ctx.lineCap = "round";
+    for (var i = 0; i < 6; i++){
+      var f = state.frets[i], x = stringX(i);
+      if (f === null){
+        ctx.lineWidth = 3.4;
+        ctx.beginPath();
+        ctx.moveTo(x-6.5, MARK_Y-6.5); ctx.lineTo(x+6.5, MARK_Y+6.5);
+        ctx.moveTo(x-6.5, MARK_Y+6.5); ctx.lineTo(x+6.5, MARK_Y-6.5);
+        ctx.stroke();
+      } else if (f === 0){
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(x, MARK_Y, 6.5, 0, Math.PI*2); ctx.stroke();
+      }
+    }
+
+    /* grid */
+    ctx.strokeStyle = INK;
+    for (var r = 0; r <= FRETS_SHOWN; r++){
+      var y = GRID_TOP + r * FRET_H;
+      ctx.lineWidth = (r === 0 && state.startFret === 1) ? 9 : 2.6;
+      ctx.beginPath(); ctx.moveTo(GRID_LEFT, y); ctx.lineTo(GRID_RIGHT, y); ctx.stroke();
+    }
+    ctx.lineWidth = 2.6;
+    for (var c = 0; c < 6; c++){
+      ctx.beginPath(); ctx.moveTo(stringX(c), GRID_TOP); ctx.lineTo(stringX(c), GRID_BOTTOM); ctx.stroke();
+    }
+
+    /* barres */
+    ctx.lineCap = "round";
+    groups.forEach(function(g){
+      var row = g.fret - state.startFret + 1;
+      if (row < 1 || row > FRETS_SHOWN) return;
+      ctx.lineWidth = DOT_R * 2;
+      ctx.beginPath(); ctx.moveTo(stringX(g.from), rowCenterY(row)); ctx.lineTo(stringX(g.to), rowCenterY(row)); ctx.stroke();
+    });
+
+    /* dots */
+    for (var d = 0; d < 6; d++){
+      var df = state.frets[d];
+      if (df === null || df === 0) continue;
+      var drow = df - state.startFret + 1;
+      if (drow < 1 || drow > FRETS_SHOWN) continue;
+      var cx = stringX(d), cy = rowCenterY(drow);
+      if (!inBarre(groups, d)){
+        ctx.fillStyle = INK;
+        ctx.beginPath(); ctx.arc(cx, cy, DOT_R, 0, Math.PI*2); ctx.fill();
+      }
+      if (state.showFingers && state.fingers[d]){
+        ctx.fillStyle = FINK;
+        ctx.font = "700 20px " + FONT;
+        ctx.textAlign = "center";
+        ctx.fillText(String(state.fingers[d]), cx, cy + 7.5);
+      }
+    }
+
+    /* Nfr */
+    if (state.startFret > 1){
+      ctx.fillStyle = INK;
+      ctx.font = "600 23px " + FONT;
+      ctx.textAlign = "left";
+      ctx.fillText(state.startFret + "fr", GRID_RIGHT + 16, rowCenterY(1) + 8);
+    }
+    ctx.restore();
+  }
+
+  function safeFileName(name){
+    var n = (name || "chord").replace(/[\\\/:*?\"<>|]/g, "_").trim();
+    return (n || "chord") + ".png";
+  }
+
+  function downloadPNG(scale){
+    var canvas = document.createElement("canvas");
+    canvas.width = W * scale; canvas.height = H * scale;
+    var ctx = canvas.getContext("2d");
+    drawDiagram(ctx, scale);
+    var msg = document.getElementById("exportMsg");
+    if (canvas.toBlob){
+      canvas.toBlob(function(blob){
+        if (!blob){ msg.textContent = "导出失败，请再试一次。"; return; }
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = safeFileName(state.name);
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+        msg.textContent = "已下载 " + a.download + "（" + scale + "x，透明底）";
+      }, "image/png");
+    } else {
+      var a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = safeFileName(state.name);
+      document.body.appendChild(a); a.click(); a.remove();
+      msg.textContent = "已下载 " + a.download + "（" + scale + "x，透明底）";
+    }
+  }
+
+  /* ============ controls ============ */
+  var nameInput = document.getElementById("chordName");
+  var grid = document.getElementById("stringsGrid");
+  var fretInputs = [];
+  var STRING_LABELS = ["6 弦","5 弦","4 弦","3 弦","2 弦","1 弦"];
+
+  for (var s = 0; s < 6; s++){
+    (function(idx){
+      var cell = document.createElement("div"); cell.className = "str-cell";
+      var lab = document.createElement("div"); lab.className = "lab";
+      lab.innerHTML = "<b>" + STRING_LABELS[idx] + "</b>";
+      var inp = document.createElement("input");
+      inp.type = "text"; inp.autocomplete = "off"; inp.spellcheck = false;
+      inp.setAttribute("aria-label", STRING_LABELS[idx] + " 品格");
+      inp.maxLength = 3;
+      inp.addEventListener("input", function(){
+        var v = inp.value.trim().toLowerCase();
+        if (v === "x" || v === "×"){ state.frets[idx] = null; inp.classList.remove("bad"); }
+        else if (v === ""){ state.frets[idx] = null; inp.classList.remove("bad"); }
+        else if (/^\d{1,2}$/.test(v)){
+          var n = parseInt(v, 10);
+          if (n >= 0 && n <= 24){ state.frets[idx] = n; inp.classList.remove("bad"); }
+          else { inp.classList.add("bad"); return; }
+        } else { inp.classList.add("bad"); return; }
+        state.fingers = autoFingers(state.frets);
+        state.activePreset = -1;
+        markActivePreset();
+        render();
+      });
+      inp.addEventListener("blur", function(){ syncStringInputs(); });
+      cell.appendChild(lab); cell.appendChild(inp);
+      grid.appendChild(cell);
+      fretInputs.push(inp);
+    })(s);
+  }
+
+  function syncStringInputs(){
+    for (var i = 0; i < 6; i++){
+      var f = state.frets[i];
+      fretInputs[i].value = (f === null) ? "x" : String(f);
+      fretInputs[i].classList.remove("bad");
+    }
+  }
+
+  var startSel = document.getElementById("startFret");
+  for (var sf = 1; sf <= 12; sf++){
+    var opt = document.createElement("option");
+    opt.value = sf; opt.textContent = "第 " + sf + " 品" + (sf === 1 ? "（有弦枕）" : "（显示 " + sf + "fr）");
+    startSel.appendChild(opt);
+  }
+  startSel.addEventListener("change", function(){
+    state.startFret = parseInt(startSel.value, 10);
+    state.activePreset = -1;
+    markActivePreset();
+    render();
+  });
+
+  nameInput.addEventListener("input", function(){
+    state.name = nameInput.value;
+    state.activePreset = -1;
+    markActivePreset();
+    render();
+  });
+
+  document.getElementById("fingerToggle").addEventListener("change", function(e){
+    state.showFingers = e.target.checked;
+    render();
+  });
+
+  document.getElementById("allMute").addEventListener("click", function(){
+    state.frets = [null,null,null,null,null,null];
+    state.fingers = autoFingers(state.frets);
+    state.activePreset = -1;
+    syncControls(); render();
+  });
+  document.getElementById("allOpen").addEventListener("click", function(){
+    state.frets = [0,0,0,0,0,0];
+    state.fingers = autoFingers(state.frets);
+    state.activePreset = -1;
+    syncControls(); render();
+  });
+
+  function syncControls(){
+    nameInput.value = state.name;
+    syncStringInputs();
+    startSel.value = String(state.startFret);
+  }
+
+  /* ============ presets UI: key selector + scale-degree chord grid ============ */
+  var presetGrid = document.getElementById("presetGrid");
+  var presetBtns = [];
+  var keyCaption = document.getElementById("keyCaption");
+  var keyBtns = [];
+  KEY_ROOTS.forEach(function(r){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "key-btn";
+    b.textContent = r;
+    b.setAttribute("aria-label", "调 " + r);
+    b.addEventListener("click", function(){
+      if (keyState.root === r) return;
+      keyState.root = r;
+      renderKeySelector();
+    });
+    document.getElementById("keyRow").appendChild(b);
+    keyBtns.push(b);
+  });
+  var modeMajorBtn = document.getElementById("modeMajor");
+  var modeMinorBtn = document.getElementById("modeMinor");
+  modeMajorBtn.addEventListener("click", function(){
+    if (keyState.mode === "major") return;
+    keyState.mode = "major";
+    renderKeySelector();
+  });
+  modeMinorBtn.addEventListener("click", function(){
+    if (keyState.mode === "minor") return;
+    keyState.mode = "minor";
+    renderKeySelector();
+  });
+
+  function renderPresetGrid(){
+    presetGrid.innerHTML = "";
+    presetBtns = [];
+    currentChords.forEach(function(c, idx){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "preset";
+      b.appendChild(document.createTextNode(c.name));
+      var sm = document.createElement("small");
+      sm.textContent = c.code;
+      b.appendChild(sm);
+      b.addEventListener("click", function(){ loadKeyChord(idx); });
+      presetGrid.appendChild(b);
+      presetBtns.push(b);
+    });
+    markActivePreset();
+  }
+
+  function renderKeySelector(){
+    keyBtns.forEach(function(b, i){
+      b.setAttribute("aria-pressed", KEY_ROOTS[i] === keyState.root ? "true" : "false");
+    });
+    modeMajorBtn.setAttribute("aria-pressed", keyState.mode === "major" ? "true" : "false");
+    modeMinorBtn.setAttribute("aria-pressed", keyState.mode === "minor" ? "true" : "false");
+    currentChords = buildKeyChords();
+    state.activePreset = -1;
+    keyCaption.textContent = keyState.root + (keyState.mode === "major" ? " 大调" : " 小调") + "顺阶七和弦：" +
+      currentChords.map(function(c){ return c.roman + " " + c.name; }).join(" · ");
+    renderPresetGrid();
+  }
+
+  function markActivePreset(){
+    presetBtns.forEach(function(b, i){
+      if (i === state.activePreset) b.classList.add("active"); else b.classList.remove("active");
+    });
+  }
+
+  /* ============ stage background toggle ============ */
+  var stage = document.getElementById("stage");
+  var bgChecker = document.getElementById("bgChecker");
+  var bgDark = document.getElementById("bgDark");
+  var bgMode = "checker";
+  function setBg(mode){
+    bgMode = mode;
+    /* black diagrams are unreadable on the dark backings: swap to the
+       light variants automatically while black ink is selected */
+    var eff = inkState === "black" ? (mode === "checker" ? "light-checker" : "light") : mode;
+    stage.className = "stage " + eff;
+    bgChecker.setAttribute("aria-pressed", mode === "checker" ? "true" : "false");
+    bgDark.setAttribute("aria-pressed", mode === "dark" ? "true" : "false");
+  }
+  bgChecker.addEventListener("click", function(){ setBg("checker"); });
+  bgDark.addEventListener("click", function(){ setBg("dark"); });
+
+  /* ============ 图样颜色 (ink color): white / black, shared by single
+     export, batch ZIP, the preview and every thumbnail ============ */
+  var inkWhiteBtn = document.getElementById("inkWhite");
+  var inkBlackBtn = document.getElementById("inkBlack");
+  function applyInk(){
+    inkWhiteBtn.setAttribute("aria-pressed", inkState === "white" ? "true" : "false");
+    inkBlackBtn.setAttribute("aria-pressed", inkState === "black" ? "true" : "false");
+    document.body.classList.toggle("ink-black", inkState === "black");
+    document.getElementById("inkSub").textContent =
+      (inkState === "black" ? "黑色图样" : "白色图样") + " · 透明底";
+    setBg(bgMode);            /* re-picks the light/dark backing for the ink */
+    render();                 /* main preview */
+    if (lookupTitle.textContent) runLookup();   /* lookup thumbnails */
+    if (batchItems.length) renderBatch();       /* batch thumbnails */
+  }
+  inkWhiteBtn.addEventListener("click", function(){ if (inkState !== "white"){ inkState = "white"; applyInk(); } });
+  inkBlackBtn.addEventListener("click", function(){ if (inkState !== "black"){ inkState = "black"; applyInk(); } });
+
+  /* ============ 把位偏好 (voicing preference): open-first / closed-first.
+     Switching re-generates the candidate set of every chord that
+     has not been confirmed yet (the display order stays starting-fret
+     ascending regardless); a confirmed pick keeps its exact fingering
+     (its index is remapped, or the fingering is kept in the list). ====== */
+  var prefOpenBtn = document.getElementById("prefOpen");
+  var prefClosedBtn = document.getElementById("prefClosed");
+  function setPrefUI(){
+    prefOpenBtn.setAttribute("aria-pressed", voicingPref === "open" ? "true" : "false");
+    prefClosedBtn.setAttribute("aria-pressed", voicingPref === "closed" ? "true" : "false");
+  }
+  function refreshKeyChords(){
+    currentChords = buildKeyChords();
+    renderPresetGrid();
+  }
+  function sameFrets(a, b){
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+  function applyPrefChange(){
+    setPrefUI();
+    /* preference now only affects the batch module: the name lookup shows
+       all voicings regardless, and the key grid uses a fixed open-first
+      首选, so neither is refreshed here */
+    if (!batchItems.length) return;
+    batchItems.forEach(function(it, idx){
+      if (!it.parsed) return;
+      var picked = (typeof it.selected === "number" && it.voicings[it.selected])
+        ? it.voicings[it.selected] : null;
+      it.voicings = generateVoicings(it.parsed, 10, { batch: true, hasSame: sameSourceIndex(idx) >= 0 });
+      if (picked){
+        var ni = -1;
+        for (var k = 0; k < it.voicings.length; k++){
+          if (sameFrets(it.voicings[k].frets, picked.frets)){ ni = k; break; }
+        }
+        if (ni >= 0) it.selected = ni;
+        else if (it.voicings.length) {
+          /* the confirmed fingering fell out of the new list: replace the
+             last option with it (keeps the tile count — and therefore the
+             full-row rule — unchanged) rather than silently changing the pick */
+          it.voicings[it.voicings.length - 1] = { frets: picked.frets.slice(), start: picked.start };
+          it.selected = it.voicings.length - 1;
+        } else {
+          it.voicings.push({ frets: picked.frets.slice(), start: picked.start });
+          it.selected = 0;
+        }
+      }
+    });
+    if (editTarget && editTarget.kind === "gen"){
+      var cit = batchItems[editTarget.item];
+      if (cit && typeof cit.selected === "number" && cit.voicings[cit.selected]) editTarget.index = cit.selected;
+      else if (cit && !cit.voicings[editTarget.index]) loadForAdvance(editTarget.item);
+    }
+    renderBatch();
+  }
+  prefOpenBtn.addEventListener("click", function(){ if (voicingPref !== "open"){ voicingPref = "open"; applyPrefChange(); } });
+  prefClosedBtn.addEventListener("click", function(){ if (voicingPref !== "closed"){ voicingPref = "closed"; applyPrefChange(); } });
+
+  /* ============ batch KEY selector (song name + key for the ZIP name) ============ */
+  var batchKeyRootSel = document.getElementById("batchKeyRoot");
+  KEY_ROOTS.forEach(function(r){
+    var o = document.createElement("option");
+    o.value = r; o.textContent = r;
+    batchKeyRootSel.appendChild(o);
+  });
+  var batchModeMajorBtn = document.getElementById("batchModeMajor");
+  var batchModeMinorBtn = document.getElementById("batchModeMinor");
+  function syncBatchKeyUI(){
+    batchKeyRootSel.value = batchKeyState.root;
+    batchModeMajorBtn.setAttribute("aria-pressed", batchKeyState.mode === "major" ? "true" : "false");
+    batchModeMinorBtn.setAttribute("aria-pressed", batchKeyState.mode === "minor" ? "true" : "false");
+  }
+  batchKeyRootSel.addEventListener("change", function(){ batchKeyState.root = batchKeyRootSel.value; });
+  batchModeMajorBtn.addEventListener("click", function(){ batchKeyState.mode = "major"; syncBatchKeyUI(); });
+  batchModeMinorBtn.addEventListener("click", function(){ batchKeyState.mode = "minor"; syncBatchKeyUI(); });
+
+  /* ZIP base name: 歌名-KEY (major = root only, minor = root + "m");
+     empty song name falls back to 和弦图-日期时间 */
+  function zipBaseName(){
+    var song = document.getElementById("songName").value.trim()
+      .replace(/[\\\/:*?"<>|]/g, "_").trim();
+    if (!song) return "和弦图-" + projectStamp();
+    return song + "-" + batchKeyState.root + (batchKeyState.mode === "minor" ? "m" : "");
+  }
+
+  /* ============ export buttons ============ */
+  document.getElementById("dl2").addEventListener("click", function(){ downloadPNG(2); });
+  document.getElementById("dl3").addEventListener("click", function(){ downloadPNG(3); });
+
+  /* ============ chord-name parsing ============ */
+  var NOTE_PC = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+  var STRING_PC = [4, 9, 2, 7, 11, 4]; /* 6弦 … 1弦 open-string pitch classes */
+
+  function qDef(tones, req){
+    return { t: tones, r: req || tones.filter(function(x){ return !(tones.length >= 5 && x === 7); }) };
+  }
+  var QUALITIES = {
+    "": qDef([0,4,7]), "maj": qDef([0,4,7]),
+    "m": qDef([0,3,7]), "min": qDef([0,3,7]),
+    "5": qDef([0,7]),
+    "6": qDef([0,4,7,9]), "m6": qDef([0,3,7,9]),
+    "6/9": qDef([0,4,7,9,2]), "69": qDef([0,4,7,9,2]), "m6/9": qDef([0,3,7,9,2]),
+    "7": qDef([0,4,7,10]),
+    "maj7": qDef([0,4,7,11]),
+    "m7": qDef([0,3,7,10]),
+    "mmaj7": qDef([0,3,7,11]), "m(maj7)": qDef([0,3,7,11]),
+    "9": qDef([0,4,7,10,2]), "maj9": qDef([0,4,7,11,2]), "m9": qDef([0,3,7,10,2]),
+    "11": qDef([0,7,10,2,5], [0,10,2,5]),
+    "13": qDef([0,4,7,10,9], [0,4,10,9]),
+    "add9": qDef([0,4,7,2]), "madd9": qDef([0,3,7,2]),
+    "dim": qDef([0,3,6]), "dim7": qDef([0,3,6,9]),
+    "m7b5": qDef([0,3,6,10]),
+    "aug": qDef([0,4,8]), "+": qDef([0,4,8]), "7#5": qDef([0,4,8,10]), "maj7#5": qDef([0,4,8,11]),
+    "sus4": qDef([0,5,7]), "sus": qDef([0,5,7]), "sus2": qDef([0,2,7]),
+    "7sus4": qDef([0,5,7,10]), "7sus": qDef([0,5,7,10]), "9sus4": qDef([0,5,7,10,2]),
+    "7b9": qDef([0,4,7,10,1]), "7#9": qDef([0,4,7,10,3])
+  };
+
+  function notePc(letter, acc){
+    var pc = NOTE_PC[letter];
+    if (acc === "#") pc += 1; else if (acc === "b") pc -= 1;
+    return ((pc % 12) + 12) % 12;
+  }
+  function parseRootQuality(s){
+    var m = /^([A-G])(#|b)?(.*)$/.exec(s);
+    if (!m) return null;
+    var q = m[3] || "";
+    if (q === "M7") q = "maj7";
+    else if (q === "M9") q = "maj9";
+    else if (/^M\d/.test(q)) q = "maj" + q.slice(1);
+    var def = QUALITIES[q];
+    if (!def) return null;
+    return { rootPc: notePc(m[1], m[2]), def: def };
+  }
+  function parseChord(raw){
+    if (!raw) return null;
+    var s = String(raw).trim().replace(/\s+/g, "")
+      .replace(/♯/g, "#").replace(/♭/g, "b")
+      .replace(/△/g, "maj").replace(/Δ/g, "maj")
+      .replace(/ø/g, "m7b5").replace(/°/g, "dim");
+    if (!s) return null;
+    s = s.charAt(0).toUpperCase() + s.slice(1);
+    var bassPc = null, main = s;
+    var si = s.lastIndexOf("/");
+    if (si > 0){
+      var bm = /^([A-G])(#|b)?$/.exec(s.slice(si + 1));
+      var head = s.slice(0, si);
+      if (bm && parseRootQuality(head)){ bassPc = notePc(bm[1], bm[2]); main = head; }
+    }
+    var rq = parseRootQuality(main);
+    if (!rq) return null;
+    function toPcs(list){ return list.map(function(o){ return (rq.rootPc + o) % 12; }); }
+    return {
+      rootPc: rq.rootPc,
+      bassPc: (bassPc === null ? rq.rootPc : bassPc),
+      tonePcs: toPcs(rq.def.t),
+      reqPcs: toPcs(rq.def.r)
+    };
+  }
+
+  /* ============ voicing generation ============ */
+  /* options: { pref:"open"|"closed" } overrides the global batch preference
+     for candidate selection; { all:true } returns every valid voicing within 12 frets
+     with no truncation and no per-position cap, sorted by start fret
+     ascending then open-string count descending (used by name lookup);
+     { batch:true, hasSame:<bool> } applies the batch full-row rule so
+     同上 + generated + 自定义 fills complete rows of 5 (see below). */
+  function generateVoicings(parsed, limit, options){
+    var optAll = !!(options && options.all);
+    var optPref = (options && options.pref) ? options.pref : voicingPref;
+    var toneSet = {}, i;
+    parsed.tonePcs.forEach(function(pc){ toneSet[pc] = true; });
+    var optSet = {};
+    for (var k in toneSet) optSet[k] = true;
+    optSet[parsed.bassPc] = true;
+    var found = [], seen = {};
+    var choice = [null, null, null, null, null, null];
+
+    function evaluate(){
+      var sounding = [], pressed = [], s, f;
+      for (s = 0; s < 6; s++){
+        f = choice[s];
+        if (f !== null){ sounding.push(s); if (f > 0) pressed.push(f); }
+      }
+      if (sounding.length < 4 || !pressed.length) return;
+      var mn = Math.min.apply(null, pressed), mx = Math.max.apply(null, pressed);
+      /* ---- 真人可按性硬过滤（全局生效：批量候选、查找全部列表、常用和弦首选都走这里） ----
+         1) 跨度：最高品与最低品之差 ≤ 4；最低品在 3 品及以内时 ≤ 3（低把位大跨度按不了）
+         2) 手指数：按弦用到的不同品格数 ≤ 3；等于 4 时，最低品格必须至少 2 根弦同按
+            （可用一根手指横按凑出第四根手指的余量），否则判定按不了
+         3) 内部闷音在下方单独检查（发声弦之间夹的闷音 ≤ 1 根） */
+      if (mx - mn > 4) return;
+      if (mn <= 3 && mx - mn > 3) return;
+      var distinctFrets = {}, distinctCount = 0, minFretCount = 0, pi;
+      for (pi = 0; pi < pressed.length; pi++){
+        if (!distinctFrets[pressed[pi]]){ distinctFrets[pressed[pi]] = true; distinctCount++; }
+        if (pressed[pi] === mn) minFretCount++;
+      }
+      if (distinctCount > 4) return;
+      if (distinctCount === 4 && minFretCount < 2) return;
+      var first = sounding[0];
+      if ((STRING_PC[first] + (choice[first] || 0)) % 12 !== parsed.bassPc) return;
+      var have = {}, s2, pc;
+      for (s2 = 0; s2 < sounding.length; s2++){
+        var si2 = sounding[s2];
+        pc = (STRING_PC[si2] + (choice[si2] || 0)) % 12;
+        if (s2 > 0 && !toneSet[pc]) return;
+        have[pc] = true;
+      }
+      for (s = 0; s < parsed.reqPcs.length; s++) if (!have[parsed.reqPcs[s]]) return;
+      /* 真人可按性硬过滤 3) 内部闷音：发声弦之间夹着的闷音最多 1 根
+         （指板两端、即最低/最高发声弦之外的闷音不限） */
+      var midMute = 0;
+      for (s = sounding[0] + 1; s < sounding[sounding.length - 1]; s++) if (choice[s] === null) midMute++;
+      if (midMute > 1) return;
+      var key = choice.join(",");
+      if (seen[key]) return;
+      seen[key] = true;
+      var hasOpen = false, openCount = 0, muteCount = 0;
+      for (s = 0; s < 6; s++){
+        if (choice[s] === 0){ hasOpen = true; openCount++; }
+        else if (choice[s] === null) muteCount++;
+      }
+      var score = sounding.length * 12 - midMute * 6 - (mx - mn) * 1.5 - mn * 0.15
+        + (first === 0 ? 4 : first === 1 ? 2 : 0);
+      found.push({ frets: choice.slice(), minFret: mn, maxFret: mx, hasOpen: hasOpen,
+        openCount: openCount, muteCount: muteCount, score: score });
+    }
+    function rec(i){
+      if (i === 6){ evaluate(); return; }
+      choice[i] = null; rec(i + 1);
+      if (optSet[STRING_PC[i]]){ choice[i] = 0; rec(i + 1); }
+      for (var f = 1; f <= 12; f++){
+        if (optSet[(STRING_PC[i] + f) % 12]){ choice[i] = f; rec(i + 1); }
+      }
+      choice[i] = null;
+    }
+    rec(0);
+    function startOf(v){ return (v.maxFret <= 5 && (v.hasOpen || v.minFret === 1)) ? 1 : v.minFret; }
+    function toOut(v){ return { frets: v.frets, start: startOf(v) }; }
+    /* name lookup: every valid voicing, no truncation, no per-position cap,
+       sorted by start fret ascending, then more open strings first */
+    if (optAll){
+      found.sort(function(a, b){
+        return (startOf(a) - startOf(b)) || (b.openCount - a.openCount) || (b.score - a.score);
+      });
+      return found.map(toOut);
+    }
+    /* rank by the voicing preference (batch preference, or the fixed
+       override a caller passed): this ranking decides which voicings are
+       selected into the candidate set and in which order the full-row
+       fill / cut draws from the pool — the batch display order is
+       re-sorted by starting fret afterwards (see the batch branch) */
+    function closedTier(v){
+      if (v.openCount > 0) return 2;   /* has open strings: not closed at all */
+      if (v.muteCount > 0) return 1;   /* no opens, but some strings muted */
+      return 0;                        /* every string pressed: fully closed / barre */
+    }
+    if (optPref === "closed"){
+      found.sort(function(a, b){
+        return (closedTier(a) - closedTier(b)) || (b.score - a.score) || (a.minFret - b.minFret);
+      });
+    } else {
+      found.sort(function(a, b){
+        return ((a.hasOpen ? 0 : 1) - (b.hasOpen ? 0 : 1)) || (a.minFret - b.minFret) || (b.score - a.score);
+      });
+    }
+    /* per-position diversity cap: at most 2 voicings per starting fret in
+       the main list; the ones it skips stay in `skipped` as a reserve pool */
+    var perPos = {}, main = [], skipped = [];
+    for (i = 0; i < found.length; i++){
+      var v = found[i];
+      perPos[v.minFret] = (perPos[v.minFret] || 0) + 1;
+      if (perPos[v.minFret] > 2){ skipped.push(v); continue; }
+      main.push(v);
+    }
+    if (options && options.batch){
+      /* full-row rule for the batch candidate grid: tiles per row = 5,
+         total tiles = (同上 ? 1 : 0) + generated + 1 (自定义) must be a
+         multiple of 5 — no partial last row. Generated defaults to at
+         most `limit` (10): if that leaves the last row incomplete, first
+         try to fill the row from the candidate pool (main list first,
+         then the per-position reserve), letting generated exceed 10;
+         if the pool cannot fill the row, cut generated back to the
+         previous full row. */
+      var BATCH_COLS = 5;
+      var pool = main.concat(skipped);
+      var extras = (options.hasSame ? 1 : 0) + 1;
+      var base = Math.min(limit, pool.length);
+      var total = extras + base, rem = total % BATCH_COLS, gen = base;
+      if (rem !== 0){
+        var need = BATCH_COLS - rem;
+        if (pool.length >= base + need) gen = base + need;
+        else if (base - rem >= 0) gen = base - rem;
+        /* else: too few voicings to make even one full row — keep as is */
+      }
+      /* the preference decides WHICH voicings are picked into the candidate
+         set (the pool above, including the full-row fill / cut), never the
+         display order: the picked set is always shown by starting fret
+         ascending （第 2 品起、第 3 品起……), and voicings sharing a start
+         fret keep their preference order (stable, via the pool index) */
+      var chosen = pool.slice(0, gen).map(function(v, i){ return { v: v, i: i }; });
+      chosen.sort(function(a, b){ return (startOf(a.v) - startOf(b.v)) || (a.i - b.i); });
+      return chosen.map(function(x){ return toOut(x.v); });
+    }
+    return main.slice(0, limit).map(toOut);
+  }
+
+  /* ============ voicing thumbnails ============ */
+  function thumbSVG(v){
+    var groups = barreGroups(v.frets);
+    var p = [];
+    p.push('<svg viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">');
+    for (var i = 0; i < 6; i++){
+      var f = v.frets[i], x = stringX(i);
+      if (f === null){
+        var s = 6.5;
+        p.push('<line x1="' + (x - s) + '" y1="' + (MARK_Y - s) + '" x2="' + (x + s) + '" y2="' + (MARK_Y + s) + '" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>');
+        p.push('<line x1="' + (x - s) + '" y1="' + (MARK_Y + s) + '" x2="' + (x + s) + '" y2="' + (MARK_Y - s) + '" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>');
+      } else if (f === 0){
+        p.push('<circle cx="' + x + '" cy="' + MARK_Y + '" r="6.5" fill="none" stroke="#fff" stroke-width="3"/>');
+      }
+    }
+    for (var r = 0; r <= FRETS_SHOWN; r++){
+      var y = GRID_TOP + r * FRET_H;
+      p.push('<line x1="' + GRID_LEFT + '" y1="' + y + '" x2="' + GRID_RIGHT + '" y2="' + y + '" stroke="#fff" stroke-width="' + ((r === 0 && v.start === 1) ? 9 : 2.6) + '"/>');
+    }
+    for (var c = 0; c < 6; c++){
+      p.push('<line x1="' + stringX(c) + '" y1="' + GRID_TOP + '" x2="' + stringX(c) + '" y2="' + GRID_BOTTOM + '" stroke="#fff" stroke-width="2.6"/>');
+    }
+    groups.forEach(function(g){
+      var row = g.fret - v.start + 1;
+      if (row < 1 || row > FRETS_SHOWN) return;
+      var y2 = rowCenterY(row);
+      p.push('<line x1="' + stringX(g.from) + '" y1="' + y2 + '" x2="' + stringX(g.to) + '" y2="' + y2 + '" stroke="#fff" stroke-width="' + (DOT_R * 2) + '" stroke-linecap="round"/>');
+    });
+    for (var d = 0; d < 6; d++){
+      var df = v.frets[d];
+      if (df === null || df === 0) continue;
+      var drow = df - v.start + 1;
+      if (drow < 1 || drow > FRETS_SHOWN) continue;
+      if (!inBarre(groups, d)) p.push('<circle cx="' + stringX(d) + '" cy="' + rowCenterY(drow) + '" r="' + DOT_R + '" fill="#fff"/>');
+    }
+    if (v.start > 1){
+      p.push('<text x="' + (GRID_RIGHT + 16) + '" y="' + (rowCenterY(1) + 8) + '" font-size="23" font-weight="600" fill="#fff" font-family="sans-serif">' + v.start + 'fr</text>');
+    }
+    p.push('</svg>');
+    return p.join("").split("#fff").join(inkHex());
+  }
+  function posLabel(v){ return v.start === 1 ? "开放把位" : ("第 " + v.start + " 品起"); }
+  function makeThumb(v, labelText){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "voicing-thumb";
+    b.innerHTML = thumbSVG(v);
+    var lab = document.createElement("span");
+    lab.textContent = labelText || posLabel(v);
+    b.appendChild(lab);
+    return b;
+  }
+
+  /* ============ lookup UI ============ */
+  var lookupInput = document.getElementById("lookupInput");
+  var lookupErr = document.getElementById("lookupErr");
+  var lookupTitle = document.getElementById("lookupTitle");
+  var lookupResults = document.getElementById("lookupResults");
+  function runLookup(){
+    var raw = lookupInput.value.trim();
+    lookupResults.innerHTML = ""; lookupTitle.textContent = "";
+    lookupErr.className = "lookup-err"; lookupErr.textContent = "";
+    if (!raw) return;
+    var parsed = parseChord(raw);
+    if (!parsed){
+      lookupErr.textContent = "没认出「" + raw + "」这个和弦名，换个常见写法试试（如 Cmaj7、Am7、Eb9、F#m7b5）。";
+      lookupErr.className = "lookup-err show";
+      return;
+    }
+    var vs = generateVoicings(parsed, 0, { all: true });
+    if (!vs.length){
+      lookupErr.textContent = "「" + raw + "」没找到可用的把位按法。";
+      lookupErr.className = "lookup-err show";
+      return;
+    }
+    lookupTitle.textContent = raw + " · 共 " + vs.length + " 个把位，点任意一个载入编辑区";
+    vs.forEach(function(v){
+      var b = makeThumb(v);
+      b.setAttribute("aria-label", raw + " " + posLabel(v));
+      b.addEventListener("click", function(){
+        editTarget = null;
+        loadIntoEditor(raw, v.frets, v.start);
+        document.querySelector(".preview-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      lookupResults.appendChild(b);
+    });
+  }
+  document.getElementById("lookupBtn").addEventListener("click", runLookup);
+  lookupInput.addEventListener("keydown", function(e){ if (e.key === "Enter") runLookup(); });
+
+  /* ============ batch mode ============ */
+  var batchItems = [];
+  var batchScale = 2;
+  var batchList = document.getElementById("batchList");
+  var batchErr = document.getElementById("batchErr");
+  var batchMsg = document.getElementById("batchMsg");
+  var batchDownloadBtn = document.getElementById("batchDownload");
+  var bs2 = document.getElementById("batchScale2"), bs3 = document.getElementById("batchScale3");
+  function setBatchScale(s){
+    batchScale = s;
+    bs2.setAttribute("aria-pressed", s === 2 ? "true" : "false");
+    bs3.setAttribute("aria-pressed", s === 3 ? "true" : "false");
+  }
+  bs2.addEventListener("click", function(){ setBatchScale(2); });
+  bs3.addEventListener("click", function(){ setBatchScale(3); });
+
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+
+  /* name key for spotting repeated chords in the string: same normalization parseChord applies */
+  function normChordName(raw){
+    var s = String(raw || "").trim().replace(/\s+/g, "")
+      .replace(/♯/g, "#").replace(/♭/g, "b")
+      .replace(/△/g, "maj").replace(/Δ/g, "maj")
+      .replace(/ø/g, "m7b5").replace(/°/g, "dim");
+    return s ? (s.charAt(0).toUpperCase() + s.slice(1)) : s;
+  }
+
+  /* index of the first earlier item with the same chord name, or -1 */
+  function sameSourceIndex(idx){
+    var it = batchItems[idx];
+    if (!it || !it.parsed) return -1;
+    var key = normChordName(it.name);
+    for (var j = 0; j < idx; j++){
+      var o = batchItems[j];
+      if (o.parsed && normChordName(o.name) === key) return j;
+    }
+    return -1;
+  }
+
+  /* the voicing that will actually be exported for item idx, or null.
+     「同上」 is a live reference: it resolves through to the source item's
+     current confirmed pick (generated, edited or custom alike). */
+  function itemPickedAt(idx){
+    var it = batchItems[idx];
+    if (!it) return null;
+    if (it.selected === "same"){
+      var s = sameSourceIndex(idx);
+      return s >= 0 ? itemPickedAt(s) : null;
+    }
+    if (it.selected === "custom") return it.custom || null;
+    if (typeof it.selected === "number" && it.selected >= 0) return it.voicings[it.selected] || null;
+    return null;
+  }
+
+  function updateBatchDownload(){
+    var total = batchItems.length;
+    var done = 0;
+    batchItems.forEach(function(it, idx){ if (itemPickedAt(idx)) done++; });
+    batchDownloadBtn.disabled = !(total > 0 && done === total);
+    batchDownloadBtn.textContent = total === 0 ? "打包下载 PNG（ZIP）"
+      : "打包下载 PNG（ZIP）· 已选 " + done + " / " + total;
+  }
+
+  /* ---------- editor <-> batch link ---------- */
+  var editConfirmBtn = document.getElementById("editConfirm");
+  var editRestoreBtn = document.getElementById("editRestore");
+  var editStatus = document.getElementById("editStatus");
+  var BLANK_FRETS = [null, null, null, null, null, null];
+
+  function editSlotData(){
+    if (!editTarget) return null;
+    var it = batchItems[editTarget.item];
+    if (!it || !it.parsed) return null;
+    if (editTarget.kind === "custom") return it.custom || { frets: BLANK_FRETS, start: 1 };
+    if (editTarget.kind === "same") return itemPickedAt(editTarget.item);
+    return it.voicings[editTarget.index] || null;
+  }
+  function editorDirty(){
+    var d = editSlotData();
+    if (!d) return false;
+    if (d.start !== state.startFret) return true;
+    for (var i = 0; i < 6; i++) if (d.frets[i] !== state.frets[i]) return true;
+    return false;
+  }
+  function refreshEditBar(){
+    var it = editTarget ? batchItems[editTarget.item] : null;
+    if (!editTarget || !it || !it.parsed){
+      editConfirmBtn.disabled = true;
+      editRestoreBtn.disabled = true;
+      editStatus.textContent = "";
+      return;
+    }
+    var dirty = editorDirty();
+    /* 「确定」 = confirm + advance to the next chord. It stays enabled
+       whenever a chord is loaded: a dirty confirm writes back to 自定义
+       first, a clean confirm just advances and never turns an untouched
+       generated / 同上 pick into a custom copy. 「恢复」 only when dirty. */
+    editConfirmBtn.disabled = false;
+    editRestoreBtn.disabled = !dirty;
+    var kindTxt;
+    if (editTarget.kind === "custom") kindTxt = "自定义按法";
+    else if (editTarget.kind === "same"){
+      var esi = sameSourceIndex(editTarget.item);
+      kindTxt = "同上（=" + (esi >= 0 ? pad2(esi + 1) : "??") + "）";
+    } else kindTxt = posLabel(it.voicings[editTarget.index]);
+    editStatus.innerHTML = "";
+    editStatus.appendChild(document.createTextNode(
+      "正在编辑 " + pad2(editTarget.item + 1) + " " + it.name + "（" + kindTxt + "）"));
+    var st = document.createElement("span");
+    if (editTarget.kind === "custom" && !it.custom){
+      st.textContent = dirty ? " · 点好按法后按「确定」，即成为这个和弦的已选把位" : " · 空白按法，在图上点出按法后按「确定」";
+      if (dirty) st.className = "dirty-flag";
+    } else if (editTarget.kind === "same" && !dirty){
+      st.textContent = " · 沿用 " + pad2(sameSourceIndex(editTarget.item) + 1) + " 的按法，对方改了这里自动跟着变；在这里改按法并「确定」会改成这个和弦自己的自定义，没改动点「确定」/回车直接跳下一个和弦";
+    } else if (dirty){
+      st.textContent = " · 有未确认的修改：「确定」存为自定义并选中、然后跳下一个和弦，「恢复」放弃修改";
+      st.className = "dirty-flag";
+    } else if (editTarget.preview){
+      st.textContent = " · 预览中（还没选中）：方向键选把位即可选中，点「确定」/回车会选中当前这个并跳下一个和弦，或改按法后按「确定」存为自定义";
+    } else {
+      st.textContent = " · 已与已选按法一致，点「确定」/回车跳到下一个和弦（不会误存成自定义）";
+    }
+    editStatus.appendChild(st);
+  }
+
+  /* clicking a batch thumbnail: select it (generated ones) and load it into the main editor */
+  function loadBatchSlot(idx, kind, vi){
+    var it = batchItems[idx];
+    if (!it || !it.parsed) return;
+    if (kind === "custom"){
+      var base = it.custom || { frets: BLANK_FRETS, start: 1 };
+      editTarget = { item: idx, kind: "custom" };
+      loadIntoEditor(it.name, base.frets, base.start);
+    } else if (kind === "same"){
+      /* resolve through the SOURCE item: this item's own selected is not
+         "same" yet at this point, so itemPickedAt(idx) would return null
+         and the load would silently bail — that is what broke Enter-advance
+         (and thumbnail clicks) onto a repeated chord whose first option
+         is 「同上」 */
+      var srcIdx = sameSourceIndex(idx);
+      var rp = srcIdx >= 0 ? itemPickedAt(srcIdx) : null;
+      if (!rp) return;
+      it.selected = "same";
+      editTarget = { item: idx, kind: "same" };
+      loadIntoEditor(it.name, rp.frets, rp.start);
+    } else {
+      var v = it.voicings[vi];
+      it.selected = vi;
+      editTarget = { item: idx, kind: "gen", index: vi };
+      loadIntoEditor(it.name, v.frets, v.start);
+    }
+    renderBatch();
+    document.querySelector(".preview-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  /* load an item into the editor for restore / navigation: if it already
+     has a confirmed pick, load that pick; otherwise load its first
+     generated voicing as a preview only. */
+  function loadForAdvance(idx){
+    var it = batchItems[idx];
+    if (!it || !it.parsed) return;
+    if (typeof it.selected === "number" && it.selected >= 0 && it.voicings[it.selected]){
+      editTarget = { item: idx, kind: "gen", index: it.selected };
+      loadIntoEditor(it.name, it.voicings[it.selected].frets, it.voicings[it.selected].start);
+    } else if (it.selected === "custom" && it.custom){
+      editTarget = { item: idx, kind: "custom" };
+      loadIntoEditor(it.name, it.custom.frets, it.custom.start);
+    } else if (it.selected === "same" && itemPickedAt(idx)){
+      var rp = itemPickedAt(idx);
+      editTarget = { item: idx, kind: "same" };
+      loadIntoEditor(it.name, rp.frets, rp.start);
+    } else if (it.voicings.length){
+      editTarget = { item: idx, kind: "gen", index: 0, preview: true };
+      loadIntoEditor(it.name, it.voicings[0].frets, it.voicings[0].start);
+    } else {
+      var base = it.custom || { frets: BLANK_FRETS, start: 1 };
+      editTarget = { item: idx, kind: "custom", preview: true };
+      loadIntoEditor(it.name, base.frets, base.start);
+    }
+    renderBatch();
+  }
+
+  /* advance after a confirm: the next parsed chord becomes current, the
+     cursor lands on its already-selected option, or on its first option
+     (which then becomes selected) when it was never picked. Returns the
+     next index, or -1 when there is no next chord. */
+  function advanceAfterConfirm(curIdx){
+    var nextIdx = stepParsedIndex(curIdx, 1);
+    if (nextIdx < 0) return -1;
+    var nit = batchItems[nextIdx];
+    if (typeof nit.selected === "number" && nit.selected >= 0 && nit.voicings[nit.selected]){
+      loadBatchSlot(nextIdx, "gen", nit.selected);
+    } else if (nit.selected === "custom" && nit.custom){
+      loadBatchSlot(nextIdx, "custom", -1);
+    } else if (nit.selected === "same" && itemPickedAt(nextIdx)){
+      loadBatchSlot(nextIdx, "same", -1);
+    } else {
+      var opts = optionList(nextIdx);
+      if (opts.length) loadBatchSlot(nextIdx, opts[0].kind, opts[0].index);
+      /* never let a failed option load strand the cursor on the old chord:
+         fall back to loading the next chord directly */
+      if (!editTarget || editTarget.item !== nextIdx) loadForAdvance(nextIdx);
+    }
+    return nextIdx;
+  }
+
+  /* 「确定」 / 回车: confirm the current chord and jump to the next one.
+     If the editor has unconfirmed edits, write them back first (they land
+     on this chord's 「自定义」 and it becomes selected, as before). If the
+     editor is a preview of a never-picked chord, confirm selects the
+     previewed option. If neither applies (an untouched pick), nothing is
+     written — in particular it is NOT turned into a custom copy — and we
+     simply advance. On the last chord, stay put. */
+  editConfirmBtn.addEventListener("click", function(){
+    if (!editTarget || editConfirmBtn.disabled) return;
+    var curIdx = editTarget.item;
+    var it = batchItems[curIdx];
+    if (!it || !it.parsed){ editTarget = null; refreshEditBar(); return; }
+    var msg = "";
+    if (editorDirty()){
+      var wasCustom = editTarget.kind === "custom";
+      it.custom = { frets: state.frets.slice(), start: state.startFret };
+      it.selected = "custom";
+      editTarget = { item: curIdx, kind: "custom" };
+      msg = wasCustom
+        ? "已确认：" + it.name + " 的自定义按法已更新，打包时会用这个按法。"
+        : "已确认：" + it.name + " 已改用自定义按法（解析区已自动选中「自定义」），打包时会用这个按法。";
+      renderBatch();
+    } else if (editTarget.preview){
+      /* previewed but never picked: confirm picks the previewed option.
+         A blank custom preview (no voicings found, nothing drawn) has
+         nothing to pick, so it is left unselected. */
+      if (editTarget.kind === "gen"){
+        it.selected = editTarget.index;
+        msg = "已确认：" + it.name + " 已选中当前把位。";
+        renderBatch();
+      } else if (editTarget.kind === "same" && itemPickedAt(curIdx)){
+        it.selected = "same";
+        msg = "已确认：" + it.name + " 已选中「同上」。";
+        renderBatch();
+      } else if (editTarget.kind === "custom" && it.custom){
+        it.selected = "custom";
+        msg = "已确认：" + it.name + " 已选中自定义按法。";
+        renderBatch();
+      }
+    }
+    var nextIdx = advanceAfterConfirm(curIdx);
+    if (nextIdx >= 0){
+      batchMsg.textContent = (msg ? msg + " " : "") + "已跳到下一个和弦 " + pad2(nextIdx + 1) + " " + batchItems[nextIdx].name + "。";
+    } else if (msg){
+      batchMsg.textContent = msg;
+    } else {
+      batchMsg.textContent = "已确认：" + it.name + "，已是最后一个和弦。";
+    }
+  });
+
+  /* 「恢复」: discard unconfirmed edits, reload the slot as loaded / last confirmed */
+  editRestoreBtn.addEventListener("click", function(){
+    if (!editTarget) return;
+    var it = batchItems[editTarget.item];
+    var d = editSlotData();
+    if (!it || !d) return;
+    loadIntoEditor(it.name, d.frets, d.start);
+    batchMsg.textContent = "已恢复：" + it.name + " 回到载入时/上次确认后的按法，未确认的修改已放弃。";
+  });
+
+  function renderBatch(){
+    batchList.innerHTML = "";
+    batchItems.forEach(function(it, idx){
+      var wrap = document.createElement("div");
+      wrap.className = "batch-item" + (it.parsed ? "" : " bad");
+      /* persistent active ring on the chord currently loaded in the editor */
+      if (editTarget && editTarget.item === idx && it.parsed) wrap.classList.add("current");
+      wrap.id = "batch-item-" + idx;
+      var head = document.createElement("div"); head.className = "batch-head";
+      var nm = document.createElement("span"); nm.className = "b-name";
+      var idxSpan = document.createElement("span"); idxSpan.className = "b-idx";
+      idxSpan.textContent = (idx < 9 ? "0" : "") + (idx + 1);
+      nm.appendChild(idxSpan);
+      nm.appendChild(document.createTextNode(it.name));
+      var st = document.createElement("span"); st.className = "b-status";
+      head.appendChild(nm); head.appendChild(st);
+      wrap.appendChild(head);
+      if (!it.parsed){
+        st.textContent = "没认出这个和弦名";
+      } else {
+        var grid = document.createElement("div"); grid.className = "voicing-grid";
+        /* leading 「同上」 option when an earlier item has the same chord name:
+           live reference to that item's confirmed pick. Its thumbnail draws the
+           source's current fingering (same spec as the generated thumbnails) and
+           re-renders whenever the source changes; while the source has no pick
+           yet, the thumbnail area stays a blank placeholder and it is disabled. */
+        var srcIdx = sameSourceIndex(idx);
+        if (srcIdx >= 0){
+          var srcPicked = itemPickedAt(srcIdx);
+          var sb;
+          if (srcPicked){
+            sb = makeThumb(srcPicked, "同上（=" + pad2(srcIdx + 1) + "）");
+          } else {
+            sb = document.createElement("button");
+            sb.type = "button"; sb.className = "voicing-thumb";
+            sb.innerHTML = '<svg viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>';
+            var slab = document.createElement("span");
+            slab.textContent = "同上（=" + pad2(srcIdx + 1) + "）";
+            sb.appendChild(slab);
+          }
+          sb.classList.add("same-thumb");
+          if (it.selected === "same") sb.classList.add("selected");
+          if (srcPicked){
+            sb.setAttribute("aria-label", it.name + " 同上，沿用 " + pad2(srcIdx + 1) + " " + batchItems[srcIdx].name + " 的按法");
+            (function(i){
+              sb.addEventListener("click", function(){ loadBatchSlot(i, "same", -1); });
+            })(idx);
+          } else {
+            sb.disabled = true;
+            sb.title = "先去选 " + pad2(srcIdx + 1) + " " + batchItems[srcIdx].name + " 的把位，选好后这里就能用";
+            sb.setAttribute("aria-label", it.name + " 同上（先选 " + pad2(srcIdx + 1) + " 的把位后可用）");
+          }
+          grid.appendChild(sb);
+        }
+        it.voicings.forEach(function(v, vi){
+          var b = makeThumb(v);
+          b.setAttribute("aria-label", it.name + " " + posLabel(v));
+          if (it.selected === vi) b.classList.add("selected");
+          b.addEventListener("click", function(){ loadBatchSlot(idx, "gen", vi); });
+          grid.appendChild(b);
+        });
+        /* trailing custom option: blank voicing the user fills in via the main editor */
+        var cv = it.custom || { frets: BLANK_FRETS, start: 1 };
+        var cb = makeThumb(cv, "自定义");
+        cb.classList.add("custom-thumb");
+        cb.setAttribute("aria-label", it.name + " 自定义按法");
+        if (it.selected === "custom") cb.classList.add("selected");
+        cb.addEventListener("click", function(){ loadBatchSlot(idx, "custom", -1); });
+        grid.appendChild(cb);
+        wrap.appendChild(grid);
+        if (it.selected === "same"){
+          st.textContent = "已选：同上（=" + pad2(sameSourceIndex(idx) + 1) + "）";
+          st.classList.add("done");
+        } else if (it.selected === "custom" && it.custom){
+          st.textContent = "已选：自定义";
+          st.classList.add("done");
+        } else if (typeof it.selected === "number" && it.selected >= 0){
+          var sv = it.voicings[it.selected];
+          st.textContent = "已选：" + posLabel(sv);
+          st.classList.add("done");
+        } else if (!it.voicings.length){
+          st.textContent = "没找到可用把位，试试自定义";
+        } else {
+          st.textContent = "点一个把位";
+        }
+      }
+      batchList.appendChild(wrap);
+    });
+    updateBatchDownload();
+    refreshEditBar();
+    /* keep the current chord's card visible: scroll only after this re-render
+       has replaced the list nodes, otherwise the scroll targets a detached
+       node and silently does nothing */
+    if (editTarget && batchItems[editTarget.item] && batchItems[editTarget.item].parsed){
+      var curIdx = editTarget.item;
+      requestAnimationFrame(function(){
+        var card = document.getElementById("batch-item-" + curIdx);
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    }
+  }
+
+  document.getElementById("batchParseBtn").addEventListener("click", function(){
+    var raw = document.getElementById("batchInput").value;
+    var tokens = raw.split(/[\s,，、;；]+/).filter(function(t){ return t; });
+    batchMsg.textContent = "";
+    batchErr.className = "lookup-err"; batchErr.textContent = "";
+    editTarget = null;
+    batchItems = tokens.map(function(tok, ti){
+      var parsed = parseChord(tok);
+      var hasSame = false;
+      if (parsed){
+        var key = normChordName(tok);
+        for (var j = 0; j < ti; j++){
+          if (parseChord(tokens[j]) && normChordName(tokens[j]) === key){ hasSame = true; break; }
+        }
+      }
+      return {
+        name: tok,
+        parsed: parsed,
+        voicings: parsed ? generateVoicings(parsed, 10, { batch: true, hasSame: hasSame }) : [],
+        selected: -1,
+        custom: null
+      };
+    });
+    if (!tokens.length){
+      batchErr.textContent = "先输入一串和弦，如 Cmaj7 Am7 Dm7 G7。";
+      batchErr.className = "lookup-err show";
+    }
+    renderBatch();
+  });
+
+  /* ============ PNG render for arbitrary data (batch export) ============ */
+  function dataURLToBlob(url){
+    var parts = url.split(","), mime = /:(.*?);/.exec(parts[0])[1];
+    var bin = atob(parts[1]), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+  function renderPNGBlob(data, scale){
+    return new Promise(function(resolve){
+      var savedName = state.name, savedFrets = state.frets,
+          savedFingers = state.fingers, savedStart = state.startFret;
+      state.name = data.name; state.frets = data.frets;
+      state.fingers = data.fingers; state.startFret = data.startFret;
+      var canvas = document.createElement("canvas");
+      canvas.width = W * scale; canvas.height = H * scale;
+      drawDiagram(canvas.getContext("2d"), scale);
+      state.name = savedName; state.frets = savedFrets;
+      state.fingers = savedFingers; state.startFret = savedStart;
+      if (canvas.toBlob) canvas.toBlob(function(b){ resolve(b); }, "image/png");
+      else resolve(dataURLToBlob(canvas.toDataURL("image/png")));
+    });
+  }
+  function blobToU8(blob){
+    if (blob.arrayBuffer) return blob.arrayBuffer().then(function(b){ return new Uint8Array(b); });
+    return new Promise(function(res, rej){
+      var r = new FileReader();
+      r.onload = function(){ res(new Uint8Array(r.result)); };
+      r.onerror = rej;
+      r.readAsArrayBuffer(blob);
+    });
+  }
+
+  /* ============ minimal ZIP writer (store, no compression) ============ */
+  var CRC_TABLE = (function(){
+    var t = [];
+    for (var n = 0; n < 256; n++){
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(u8){
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function makeZipBlob(files){
+    var enc = new TextEncoder();
+    var chunks = [], central = [], offset = 0;
+    var now = new Date();
+    var dostime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+    var dosdate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+    files.forEach(function(f){
+      var nameBytes = enc.encode(f.name);
+      var crc = crc32(f.data), size = f.data.length;
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034B50, true); lh.setUint16(4, 20, true);
+      lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+      lh.setUint16(10, dostime, true); lh.setUint16(12, dosdate, true);
+      lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+      lh.setUint16(26, nameBytes.length, true); lh.setUint16(28, 0, true);
+      chunks.push(new Uint8Array(lh.buffer)); chunks.push(nameBytes); chunks.push(f.data);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014B50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+      ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+      ch.setUint16(12, dostime, true); ch.setUint16(14, dosdate, true);
+      ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+      ch.setUint16(28, nameBytes.length, true);
+      ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer)); central.push(nameBytes);
+      offset += 30 + nameBytes.length + size;
+    });
+    var centralSize = 0;
+    central.forEach(function(c){ centralSize += c.length; });
+    var eo = new DataView(new ArrayBuffer(22));
+    eo.setUint32(0, 0x06054B50, true);
+    eo.setUint16(8, files.length, true); eo.setUint16(10, files.length, true);
+    eo.setUint32(12, centralSize, true); eo.setUint32(16, offset, true);
+    return new Blob(chunks.concat(central).concat([new Uint8Array(eo.buffer)]), { type: "application/zip" });
+  }
+
+  function batchFileName(i, name){
+    var n = (name || "chord").replace(/[\\\/:*?"<>|]/g, "_").trim() || "chord";
+    return (i < 9 ? "0" : "") + (i + 1) + "-" + n + ".png";
+  }
+
+  batchDownloadBtn.addEventListener("click", function(){
+    if (batchDownloadBtn.disabled) return;
+    batchDownloadBtn.disabled = true;
+    batchMsg.textContent = "正在生成 " + batchItems.length + " 张图并打包…";
+    var base = zipBaseName();
+    var files = [];
+    var chain = Promise.resolve();
+    batchItems.forEach(function(it, idx){
+      chain = chain.then(function(){
+        var v = itemPickedAt(idx);
+        return renderPNGBlob({
+          name: it.name,
+          frets: v.frets.slice(),
+          fingers: autoFingers(v.frets),
+          startFret: v.start
+        }, batchScale).then(function(blob){
+          return blobToU8(blob);
+        }).then(function(u8){
+          files.push({ name: base + "/" + batchFileName(idx, it.name), data: u8 });
+        });
+      });
+    });
+    chain.then(function(){
+      var zip = makeZipBlob(files);
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(zip);
+      a.download = base + ".zip";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+      batchMsg.textContent = "已下载 " + base + ".zip（文件夹「" + base + "」里 " + files.length + " 张 PNG，" + batchScale + "x，透明底，" + (inkState === "black" ? "黑色" : "白色") + "图样）";
+      updateBatchDownload();
+    }).catch(function(){
+      batchMsg.textContent = "打包失败，请再试一次。";
+      updateBatchDownload();
+    });
+  });
+
+  /* ============ project file (save / open) ============
+     A project is plain JSON data only (no images): the raw chord-string
+     text, every chord's pick (generated index / custom frets + start /
+     同上), which chord is current, the batch export scale and the
+     finger-number toggle. Opening re-parses the string, regenerates the
+     voicings and re-applies every pick, so work can continue. */
+  function projectStamp(){
+    var d = new Date();
+    function p2(n){ return (n < 10 ? "0" : "") + n; }
+    return String(d.getFullYear()) + p2(d.getMonth() + 1) + p2(d.getDate()) + "-" + p2(d.getHours()) + p2(d.getMinutes());
+  }
+  var projectFileInput = document.getElementById("projectFileInput");
+  document.getElementById("projectSaveBtn").addEventListener("click", function(){
+    if (!batchItems.length){
+      batchMsg.textContent = "还没有可保存的工程：先在上面输入一串和弦并点「解析和弦串」。";
+      return;
+    }
+    var data = {
+      type: "chord-diagram-project",
+      version: 2,
+      savedAt: new Date().toISOString(),
+      batchInput: document.getElementById("batchInput").value,
+      songName: document.getElementById("songName").value,
+      batchKey: { root: batchKeyState.root, mode: batchKeyState.mode },
+      ink: inkState,
+      voicingPref: voicingPref,
+      batchScale: batchScale,
+      showFingers: !!state.showFingers,
+      currentIndex: editTarget ? editTarget.item : -1,
+      items: batchItems.map(function(it){
+        return {
+          name: it.name,
+          selected: it.selected,
+          custom: it.custom ? { frets: it.custom.frets.slice(), start: it.custom.start } : null
+        };
+      })
+    };
+    var fname = "和弦工程-" + projectStamp() + ".json";
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    batchMsg.textContent = "已保存工程文件 " + fname + "（" + batchItems.length + " 个和弦，只存数据不存图片）。";
+  });
+  document.getElementById("projectOpenBtn").addEventListener("click", function(){
+    projectFileInput.click();
+  });
+  projectFileInput.addEventListener("change", function(){
+    var file = projectFileInput.files && projectFileInput.files[0];
+    projectFileInput.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var data = JSON.parse(String(reader.result || ""));
+        if (!data || !Array.isArray(data.items) || !data.items.length) throw new Error("bad project");
+        if (typeof data.batchInput === "string") document.getElementById("batchInput").value = data.batchInput;
+        /* restore the global settings first: voicings below are regenerated
+           with the saved preference, and the ink is re-applied at the end */
+        if (typeof data.songName === "string") document.getElementById("songName").value = data.songName;
+        if (data.batchKey && KEY_ROOT_PC[data.batchKey.root] !== undefined){
+          batchKeyState.root = data.batchKey.root;
+          batchKeyState.mode = data.batchKey.mode === "minor" ? "minor" : "major";
+          syncBatchKeyUI();
+        }
+        if (data.voicingPref === "open" || data.voicingPref === "closed"){
+          voicingPref = data.voicingPref;
+          setPrefUI();
+          refreshKeyChords();
+        }
+        if (data.ink === "white" || data.ink === "black") inkState = data.ink;
+        batchItems = data.items.map(function(saved, si){
+          var nm = String(saved && saved.name ? saved.name : "");
+          var parsed = parseChord(nm);
+          var hasSame = false;
+          if (parsed){
+            var key2 = normChordName(nm);
+            for (var j = 0; j < si; j++){
+              var prevNm = String(data.items[j] && data.items[j].name ? data.items[j].name : "");
+              if (parseChord(prevNm) && normChordName(prevNm) === key2){ hasSame = true; break; }
+            }
+          }
+          var it = {
+            name: nm,
+            parsed: parsed,
+            voicings: parsed ? generateVoicings(parsed, 10, { batch: true, hasSame: hasSame }) : [],
+            selected: -1,
+            custom: null
+          };
+          if (saved && saved.custom && Array.isArray(saved.custom.frets) && saved.custom.frets.length === 6){
+            it.custom = {
+              frets: saved.custom.frets.map(function(f){ return (typeof f === "number" && f >= 0 && f <= 24) ? f : null; }),
+              start: (typeof saved.custom.start === "number" && saved.custom.start >= 1 && saved.custom.start <= 24) ? saved.custom.start : 1
+            };
+          }
+          if (saved && saved.selected === "same") it.selected = "same";
+          else if (saved && saved.selected === "custom") it.selected = it.custom ? "custom" : -1;
+          else if (saved && typeof saved.selected === "number" && saved.selected >= 0 && saved.selected < it.voicings.length) it.selected = saved.selected;
+          return it;
+        });
+        if (data.batchScale === 2 || data.batchScale === 3) setBatchScale(data.batchScale);
+        if (typeof data.showFingers === "boolean"){
+          state.showFingers = data.showFingers;
+          document.getElementById("fingerToggle").checked = data.showFingers;
+        }
+        batchErr.className = "lookup-err"; batchErr.textContent = "";
+        editTarget = null;
+        renderBatch();
+        var cur = (typeof data.currentIndex === "number") ? data.currentIndex : -1;
+        if (cur >= 0 && cur < batchItems.length && batchItems[cur].parsed){
+          loadForAdvance(cur); /* loads its saved pick, or its first voicing as a preview */
+        }
+        applyInk(); /* re-render preview + thumbnails with the restored ink color */
+        render();
+        batchMsg.textContent = "已打开工程：共 " + batchItems.length + " 个和弦" +
+          (cur >= 0 && cur < batchItems.length ? "，当前停在第 " + pad2(cur + 1) + " 个" : "") +
+          "，可继续修改、继续选把位，再打包下载。";
+      } catch (err) {
+        batchErr.textContent = "打开工程失败：这个文件不是有效的和弦工程 JSON，或内容已损坏。";
+        batchErr.className = "lookup-err show";
+      }
+    };
+    reader.onerror = function(){
+      batchErr.textContent = "打开工程失败：读不到这个文件，请再试一次。";
+      batchErr.className = "lookup-err show";
+    };
+    reader.readAsText(file);
+  });
+
+  /* ============ keyboard operation ============
+     Active only while focus is outside text inputs / number boxes / selects /
+     textareas, so typing and in-field undo (Cmd/Ctrl+Z) are never hijacked.
+     The focus always stays inside the CURRENT chord's voicing-option grid
+     (UI order: 同上 first, generated voicings, 自定义 last, laid out in
+     rows): ←/→ move the cursor linearly through the options (continuous
+     across rows), ↑/↓ move by one row's column count and stop at the
+     top / bottom row — they never switch chords. The option under the
+     cursor is selected and loaded into the editor, exactly like a
+     thumbnail click, and the current card keeps its ring and scrolls
+     into view. Enter = 「确定」 (write back first if dirty, then jump to
+     the next chord; stays put on the last one) · Cmd+Z / Ctrl+Z = 「恢复」 */
+  function stepParsedIndex(from, dir){
+    var i = from + dir;
+    while (i >= 0 && i < batchItems.length){
+      if (batchItems[i].parsed) return i;
+      i += dir;
+    }
+    return -1;
+  }
+  function optionList(idx){
+    var it = batchItems[idx];
+    var opts = [];
+    if (!it || !it.parsed) return opts;
+    var src = sameSourceIndex(idx);
+    if (src >= 0 && itemPickedAt(src)) opts.push({ kind: "same", index: -1 });
+    it.voicings.forEach(function(v, vi){ opts.push({ kind: "gen", index: vi }); });
+    opts.push({ kind: "custom", index: -1 });
+    return opts;
+  }
+  /* how many option thumbnails sit in the first visual row of the current
+     chord's grid — the step for ↑/↓. Measured from the live DOM so it
+     follows the actual layout at any width; falls back to 5. */
+  function gridColumnCount(idx){
+    var card = document.getElementById("batch-item-" + idx);
+    if (!card) return 5;
+    var thumbs = card.querySelectorAll(".voicing-thumb");
+    if (!thumbs.length) return 5;
+    var firstTop = thumbs[0].offsetTop, cols = 0;
+    for (var i = 0; i < thumbs.length; i++){
+      if (Math.abs(thumbs[i].offsetTop - firstTop) <= 6) cols++;
+      else break;
+    }
+    return cols > 0 ? cols : 5;
+  }
+  document.addEventListener("keydown", function(e){
+    var t = e.target;
+    var tag = t && t.tagName ? String(t.tagName).toLowerCase() : "";
+    if (tag === "input" || tag === "textarea" || tag === "select" || (t && t.isContentEditable)) return;
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key === "z" || e.key === "Z")){
+      if (editTarget && !editRestoreBtn.disabled){
+        e.preventDefault();
+        editRestoreBtn.click();
+      }
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (e.key === "Enter"){
+      if (editTarget && !editConfirmBtn.disabled){
+        e.preventDefault();
+        editConfirmBtn.click();
+      }
+      return;
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown"){
+      if (!editTarget) return;
+      var opts = optionList(editTarget.item);
+      if (!opts.length) return;
+      var cur = -1;
+      for (var k = 0; k < opts.length; k++){
+        if (opts[k].kind === editTarget.kind && (editTarget.kind !== "gen" || opts[k].index === editTarget.index)){ cur = k; break; }
+      }
+      if (cur < 0) cur = 0;
+      var nxt;
+      if (e.key === "ArrowLeft") nxt = cur - 1;
+      else if (e.key === "ArrowRight") nxt = cur + 1;
+      else if (e.key === "ArrowUp") nxt = cur - gridColumnCount(editTarget.item);
+      else nxt = cur + gridColumnCount(editTarget.item);
+      e.preventDefault();
+      if (nxt < 0 || nxt >= opts.length) return; /* stop at the grid edges / top & bottom rows */
+      if (nxt === cur && editTarget.preview) { /* already on the previewed first option: pick it */
+        loadBatchSlot(editTarget.item, opts[nxt].kind, opts[nxt].index);
+        return;
+      }
+      if (nxt === cur) return;
+      loadBatchSlot(editTarget.item, opts[nxt].kind, opts[nxt].index);
+    }
+  });
+
+  /* ============ init: C major grid, preload Ebm(maj7) ============ */
+  setPrefUI();
+  syncBatchKeyUI();
+  renderKeySelector();
+  var PRELOAD = PRESETS[PRESETS.length - 1];
+  loadChordData(PRELOAD.name, PRELOAD.frets, PRELOAD.start, PRELOAD.fingers);
+})();
+</script>
+</body>
+</html>
