@@ -378,6 +378,13 @@
             <button type="button" id="modeMinor" aria-pressed="false" data-i18n-t="modeMinor">小调</button>
           </div>
         </div>
+        <div class="mode-row">
+          <span class="mode-label" data-i18n-t="kindLabel">和弦类型</span>
+          <div class="seg" role="group" aria-label="三和弦或七和弦" data-i18n-aria="kindGroup">
+            <button type="button" id="kindTriad" aria-pressed="false" data-i18n-t="kindTriad">三和弦</button>
+            <button type="button" id="kindSeventh" aria-pressed="true" data-i18n-t="kindSeventh">七和弦</button>
+          </div>
+        </div>
         <p class="key-caption" id="keyCaption"></p>
         <div class="preset-grid" id="presetGrid"></div>
       </section>
@@ -499,7 +506,15 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   var MINOR_DEGREES = [
     [0,"m7","i"],[2,"m7b5","ii"],[3,"maj7","III"],[5,"m7","iv"],[7,"7","V"],[8,"maj7","VI"],[10,"7","VII"]
   ];
-  var keyState = { root:"C", mode:"major" };
+  /* 顺阶三和弦：[与主音的半音距离, 和弦性质后缀, 级数] —— 小调的 V 级同样用和声小调的大三和弦，
+     与七和弦模式里 V7 的取法一致；vii° 是和声小调第 VII 级的减三和弦 */
+  var MAJOR_TRIAD_DEGREES = [
+    [0,"","I"],[2,"m","ii"],[4,"m","iii"],[5,"","IV"],[7,"","V"],[9,"m","vi"],[11,"dim","vii°"]
+  ];
+  var MINOR_TRIAD_DEGREES = [
+    [0,"m","i"],[2,"dim","ii°"],[3,"","III"],[5,"m","iv"],[7,"","V"],[8,"","VI"],[11,"dim","vii°"]
+  ];
+  var keyState = { root:"C", mode:"major", kind:"7" };   /* kind: "7" 顺阶七和弦 / "triad" 顺阶三和弦 */
   var currentChords = [];   /* [{name, roman, code, frets, start}] shown in the grid */
 
   /* ============ global display / generation settings ============ */
@@ -529,6 +544,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       startFretShow: "第 {n} 品（显示 {n}fr）",
       keyAria: "调 {r}",
       keyCaption: "{root} {mode}顺阶七和弦：{list}",
+      keyCaptionTriad: "{root} {mode}顺阶三和弦：{list}",
       modeWordMajor: "大调",
       modeWordMinor: "小调",
       inkSubWhite: "白色图样 · 透明底",
@@ -636,6 +652,10 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       modeGroup: "Major or minor",
       modeMajor: "Major",
       modeMinor: "Minor",
+      kindLabel: "Chord type",
+      kindGroup: "Triads or 7th chords",
+      kindTriad: "Triads",
+      kindSeventh: "7th Chords",
       secBatch: "Batch export a chord progression",
       batchTitle: "Batch export",
       batchSub: "Pick a voicing for each chord, then download one ZIP",
@@ -672,6 +692,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       startFretShow: "Fret {n} (shown as {n}fr)",
       keyAria: "Key of {r}",
       keyCaption: "{root} {mode} — diatonic 7th chords: {list}",
+      keyCaptionTriad: "{root} {mode} — diatonic triads: {list}",
       modeWordMajor: "major",
       modeWordMinor: "minor",
       inkSubWhite: "White diagram · transparent background",
@@ -758,7 +779,9 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   function buildKeyChords(){
     var table = spellTable();
     var tonicPc = KEY_ROOT_PC[keyState.root];
-    var degs = keyState.mode === "major" ? MAJOR_DEGREES : MINOR_DEGREES;
+    var degs = keyState.mode === "major"
+      ? (keyState.kind === "triad" ? MAJOR_TRIAD_DEGREES : MAJOR_DEGREES)
+      : (keyState.kind === "triad" ? MINOR_TRIAD_DEGREES : MINOR_DEGREES);
     var out = [];
     degs.forEach(function(d){
       var name = table[(tonicPc + d[0]) % 12] + d[1];
@@ -1249,6 +1272,18 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     keyState.mode = "minor";
     renderKeySelector();
   });
+  var kindTriadBtn = document.getElementById("kindTriad");
+  var kindSeventhBtn = document.getElementById("kindSeventh");
+  kindTriadBtn.addEventListener("click", function(){
+    if (keyState.kind === "triad") return;
+    keyState.kind = "triad";
+    renderKeySelector();
+  });
+  kindSeventhBtn.addEventListener("click", function(){
+    if (keyState.kind === "7") return;
+    keyState.kind = "7";
+    renderKeySelector();
+  });
 
   function renderPresetGrid(){
     presetGrid.innerHTML = "";
@@ -1273,9 +1308,11 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     });
     modeMajorBtn.setAttribute("aria-pressed", keyState.mode === "major" ? "true" : "false");
     modeMinorBtn.setAttribute("aria-pressed", keyState.mode === "minor" ? "true" : "false");
+    kindTriadBtn.setAttribute("aria-pressed", keyState.kind === "triad" ? "true" : "false");
+    kindSeventhBtn.setAttribute("aria-pressed", keyState.kind === "7" ? "true" : "false");
     currentChords = buildKeyChords();
     state.activePreset = -1;
-    keyCaption.textContent = fmt("keyCaption", { root: keyState.root,
+    keyCaption.textContent = fmt(keyState.kind === "triad" ? "keyCaptionTriad" : "keyCaption", { root: keyState.root,
       mode: t(keyState.mode === "major" ? "modeWordMajor" : "modeWordMinor"),
       list: currentChords.map(function(c){ return c.roman + " " + c.name; }).join(" · ") });
     renderPresetGrid();
@@ -2502,6 +2539,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       batchInput: document.getElementById("batchInput").value,
       songName: document.getElementById("songName").value,
       batchKey: { root: batchKeyState.root, mode: batchKeyState.mode },
+      presetKind: keyState.kind,
       ink: inkState,
       voicingPref: voicingPref,
       batchScale: batchScale,
@@ -2545,6 +2583,10 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
           batchKeyState.root = data.batchKey.root;
           batchKeyState.mode = data.batchKey.mode === "minor" ? "minor" : "major";
           syncBatchKeyUI();
+        }
+        if (data.presetKind === "triad" || data.presetKind === "7"){
+          keyState.kind = data.presetKind;
+          renderKeySelector();
         }
         if (data.voicingPref === "open" || data.voicingPref === "closed"){
           voicingPref = data.voicingPref;
