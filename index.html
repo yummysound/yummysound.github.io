@@ -205,6 +205,14 @@
   .lookup-err.show{ display:block; }
   .results-title{ font-size:13px; color:var(--muted); margin:14px 0 8px; }
   .results-title:empty{ display:none; }
+  .enharm-hint{ font-size:13px; color:var(--muted); margin:6px 0 8px; }
+  .enharm-hint:empty{ display:none; }
+  .enharm-link{
+    background:none; border:0; padding:0 1px; min-height:0;
+    color:var(--accent); font:inherit; font-weight:700; cursor:pointer;
+    text-decoration:underline; text-underline-offset:3px;
+  }
+  .enharm-link:hover{ opacity:.85; }
   .voicing-grid{ display:flex; flex-wrap:wrap; gap:10px; }
   .voicing-grid:empty{ display:none; }
   .voicing-thumb{
@@ -290,6 +298,7 @@
         <svg id="diagram" viewBox="0 0 360 480" role="img" aria-label="和弦图预览" data-i18n-aria="diagramAria"></svg>
       </div>
       <p class="range-warn" id="rangeWarn" data-i18n-t="rangeWarn">⚠ 有按弦品格超出了当前显示的 5 品范围，请调大或调小「起始品格」。</p>
+      <p class="enharm-hint" id="editorEnharm"></p>
       <div class="stage-tools">
         <div class="seg" role="group" aria-label="预览背景" data-i18n-aria="bgGroup">
           <button type="button" id="bgChecker" aria-pressed="true" data-i18n-t="bgChecker">棋盘格</button>
@@ -336,9 +345,10 @@
           </div>
         </div>
         <p class="hint" style="margin:0 0 10px" data-i18n-t="notationHint">只影响含「-」的和弦名：常规记法里 D- = Ddim、D-7 = Ddim7（与 D+ = 增和弦对称）；爵士记法里「-」是小调记号，D- = Dm、D-7 = Dm7、D-maj7 = Dm(maj7)。图上始终显示你输入的原名，查找与批量解析都按此记法。</p>
-        <p class="hint" data-i18n-t="lookupSupport">支持大三、m、7、maj7、m7、9、11、13、6、add9、sus4、sus2、dim、dim7、aug、m7b5、7b5、9b5、7b9、7#9、7sus4、9sus4、m11、mmaj9、9#11、7#11、alt、7alt、aug7、aug9 和 / 低音转位等常见写法；Maj7、min7、ø7、7(b9) 这类变体拼写和裸 +（增）记号也认；「-」的含义按上面的「记法」设置解析；升降号写在根音前面也认（#F 按 F# 出图、显示也作 F#）。</p>
+        <p class="hint" data-i18n-t="lookupSupport">支持大三、m、7、maj7、m7、9、11、13、6、add9、sus4、sus2、dim、dim7、aug、m7b5、7b5、9b5、7b9、7#9、7sus4、9sus4、m11、mmaj9、9#11、7#11、alt、7alt、aug7、aug9 和 / 低音转位等常见写法；Maj7、min7、ø7、7(b9) 这类变体拼写和裸 +（增）记号也认；「-」的含义按上面的「记法」设置解析；升降号写在根音前面也认（#F 按 F# 出图、显示也作 F#）；根音带重升/重降（如 Abb7）也认，非标准拼写会给出可点击的等音和弦提示，点一下就跳到那个标准拼写。</p>
         <p class="lookup-err" id="lookupErr" role="alert"></p>
         <p class="results-title" id="lookupTitle"></p>
+        <p class="enharm-hint" id="lookupEnharm"></p>
         <div class="voicing-grid" id="lookupResults"></div>
       </section>
 
@@ -565,6 +575,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       lookupUnknown: "没认出「{raw}」这个和弦名，换个常见写法试试（如 Cmaj7、Am7、Eb9、F#m7b5）。",
       lookupNone: "「{raw}」在 chords-db 里暂无收录指法（这里不提供算法生成的把位）。可以在下方「和弦设置」里手点按法，或换个等音/常见写法试试。",
       lookupCount: "{raw} · 共 {n} 个把位，点任意一个载入编辑区",
+      enharmPrefix: "等音和弦：",
       batchDownloadEmpty: "打包下载 PNG（ZIP）",
       batchDownloadProgress: "打包下载 PNG（ZIP）· 已选 {done} / {total}",
       zipFallbackPrefix: "和弦图-",
@@ -639,7 +650,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       lookupPh: "e.g. Cmaj7, F#m7b5, Eb9, G/B",
       lookupAria: "Type a chord name to find voicings",
       lookupBtn: "Find voicings",
-      lookupSupport: "Supports the common spellings: major, m, 7, maj7, m7, 9, 11, 13, 6, add9, sus4, sus2, dim, dim7, aug, m7b5, 7b5, 9b5, 7b9, 7#9, 7sus4, 9sus4, m11, mmaj9, 9#11, 7#11, alt, 7alt, aug7, aug9, and slash-chord inversions ( / bass note). Variant spellings such as Maj7, min7, ø7 and 7(b9) work too, as does a bare + (aug); what '-' means follows the Notation setting above. An accidental may also precede the root — #F is read, and shown, as F#.",
+      lookupSupport: "Supports the common spellings: major, m, 7, maj7, m7, 9, 11, 13, 6, add9, sus4, sus2, dim, dim7, aug, m7b5, 7b5, 9b5, 7b9, 7#9, 7sus4, 9sus4, m11, mmaj9, 9#11, 7#11, alt, 7alt, aug7, aug9, and slash-chord inversions ( / bass note). Variant spellings such as Maj7, min7, ø7 and 7(b9) work too, as does a bare + (aug); what '-' means follows the Notation setting above. An accidental may also precede the root — #F is read, and shown, as F#. Roots with double sharps/flats (e.g. Abb7) are recognised too, and a non-standard spelling gets a clickable enharmonic-equivalent hint that jumps straight to the standard spelling.",
       notationLabel: "Notation",
       notationGroup: "Chord-name notation (affects only names containing '-')",
       notationStandard: "Standard",
@@ -718,6 +729,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       lookupUnknown: "Couldn't parse “{raw}”. Try a more common spelling (e.g. Cmaj7, Am7, Eb9, F#m7b5).",
       lookupNone: "No fingering for “{raw}” in chords-db — and this tool never invents algorithmic fingerings. Finger it by hand under “Chord settings” below, or try an enharmonic / more common spelling.",
       lookupCount: "{raw} · {n} voicings — click any one to load it into the editor",
+      enharmPrefix: "Enharmonic equivalent: ",
       batchDownloadEmpty: "Download PNGs (ZIP)",
       batchDownloadProgress: "Download PNGs (ZIP) · {done} / {total} picked",
       zipFallbackPrefix: "chords-",
@@ -1040,6 +1052,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     document.getElementById("rangeWarn").className = "range-warn" + (outOfRange() ? " show" : "");
     markActivePreset();
     refreshEditBar();
+    updateEditorEnharm();
   }
 
   /* ============ canvas drawing (export) ============ */
@@ -1528,19 +1541,21 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   function notePc(letter, acc){
     var pc = NOTE_PC[letter];
     if (acc === "#") pc += 1; else if (acc === "b") pc -= 1;
+    else if (acc === "##") pc += 2; else if (acc === "bb") pc -= 2;
     return ((pc % 12) + 12) % 12;
   }
-  function parseRootQuality(s){
-    var m = /^([A-G])(#|b)?(.*)$/.exec(s);
-    if (!m) return null;
-    var q = m[3] || "";
+  /* 性质后缀的别名归一（只改内部解析，图上与文件名仍显示用户输入的
+     原名）：Maj 大小写（CMaj7 此前不通、只有 CM7 通）、min 全拼
+     （Cmin7）、7alt（乐手标准写法，库里作 alt）、9sus、字母 o 代 °
+     （Co / Co7）；含「-」的名字按全局「记法」设置解析（notationMode，
+     在「打名字找和弦」板块切换，对查找与批量都生效）：常规记法
+     - = dim、-7 = dim7（与 + = aug 对称）；爵士（Real Book）记法里
+     「-」是 m 的替身，整段换成 m 后走原有小调路径（- → m、-7 → m7、
+     -6 → m6、-maj7 → mmaj7）。归一后在 QUALITIES 里查不到返回 null */
+  function normalizeQuality(q){
     if (q === "M7") q = "maj7";
     else if (q === "M9") q = "maj9";
     else if (/^M\d/.test(q)) q = "maj" + q.slice(1);
-    /* 乐手通用写法 → 本页规范性质的别名归一（只改内部解析，图上与文件名
-       仍显示用户输入的原名）：Maj 大小写（CMaj7 此前不通、只有 CM7 通）、
-       min 全拼（Cmin7）、7alt（乐手标准写法，库里作 alt）、9sus、
-       字母 o 代 °（Co / Co7） */
     else if (/^Maj/.test(q)) q = "maj" + q.slice(3);
     else if (/^mMaj/.test(q)) q = "mmaj" + q.slice(4);
     else if (/^min/.test(q)) q = "m" + q.slice(3);
@@ -1548,19 +1563,30 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     else if (q === "9sus") q = "9sus4";
     else if (q === "o") q = "dim";
     else if (q === "o7") q = "dim7";
-    /* 含「-」的名字按全局「记法」设置解析（notationMode，在「打名字找
-       和弦」板块切换，对查找与批量都生效）：常规记法 - = dim、-7 = dim7
-       （与 + = aug 对称）；爵士（Real Book）记法里「-」是 m 的替身，整段
-       换成 m 后走原有小调路径（- → m、-7 → m7、-6 → m6、-maj7 → mmaj7） */
     if (q.charAt(0) === "-"){
       if (notationMode === "jazz") q = "m" + q.slice(1);
       else if (q === "-") q = "dim";
       else if (q === "-7") q = "dim7";
     }
-    var def = QUALITIES[q];
-    if (!def) return null;
-    return { rootPc: notePc(m[1], m[2]), def: def,
-      rootName: m[1] + (m[2] || ""), rootLetter: m[1], quality: q };
+    return QUALITIES[q] ? q : null;
+  }
+  function parseRootQuality(s){
+    /* 先按单升/单降根音走原有路径（D##5 必须先命中这里：D# 根音 + #5
+       变化 = 增三和弦，而不是 D## 根音的五和弦）；单升降路径认不出时
+       再试重升/重降根音（Abb7 = Abb 根音 + 7、D## = D## 根音大三） */
+    var m = /^([A-G])(#|b)?(.*)$/.exec(s);
+    if (m){
+      var q1 = normalizeQuality(m[3] || "");
+      if (q1 !== null) return { rootPc: notePc(m[1], m[2]), def: QUALITIES[q1],
+        rootName: m[1] + (m[2] || ""), rootLetter: m[1], quality: q1 };
+    }
+    var m2 = /^([A-G])(##|bb)(.*)$/.exec(s);
+    if (m2){
+      var q2 = normalizeQuality(m2[3] || "");
+      if (q2 !== null) return { rootPc: notePc(m2[1], m2[2]), def: QUALITIES[q2],
+        rootName: m2[1] + m2[2], rootLetter: m2[1], quality: q2 };
+    }
+    return null;
   }
   /* 升降号前置的纠错规范化（常开、无开关）：#F = F#、bE = Eb，转位低音
      同理（C/#F = C/F#）。只认「记号 + 大写根音字母」的组合：Bb 这类后置
@@ -1587,12 +1613,12 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     s = fixPrefixAccidentals(s);
     if (!s) return null;
     s = s.charAt(0).toUpperCase() + s.slice(1);
-    var bassPc = null, main = s;
+    var bassPc = null, bassName = null, main = s;
     var si = s.lastIndexOf("/");
     if (si > 0){
-      var bm = /^([A-G])(#|b)?$/.exec(s.slice(si + 1));
+      var bm = /^([A-G])(##|bb|#|b)?$/.exec(s.slice(si + 1));
       var head = s.slice(0, si);
-      if (bm && parseRootQuality(head)){ bassPc = notePc(bm[1], bm[2]); main = head; }
+      if (bm && parseRootQuality(head)){ bassPc = notePc(bm[1], bm[2]); bassName = bm[1] + (bm[2] || ""); main = head; }
     }
     var rq = parseRootQuality(main);
     if (!rq) return null;
@@ -1600,10 +1626,146 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
     return {
       rootPc: rq.rootPc,
       bassPc: (bassPc === null ? rq.rootPc : bassPc),
+      hasBass: bassName !== null, bassName: bassName,
       tonePcs: toPcs(rq.def.t),
       reqPcs: toPcs(rq.def.r),
       rootName: rq.rootName, rootLetter: rq.rootLetter, quality: rq.quality
     };
+  }
+
+  /* ============ 等音和弦提示 ============
+     只对真正非标准的拼写提示：根音本身是 E# / B# / Fb / Cb 这类不常用
+     拼写，或按和弦构成音逐个拼写时有音需要重升/重降（## / bb，如
+     D# 增和弦的 F𝄪、Abb7 的 E𝄫）。Gb7、Dbmaj7、F#m7 这类标准拼写不
+     触发。等音取法：根音音级相同、性质相同、构成音音级集合相同，且
+     候选拼写的每个构成音都不需要重升重降、根音也不是不常用拼写；
+     找不到这样的候选（如 Cdim7，任何同根音拼写都要重降七音）就不提示。
+     提示只做展示与跳转，不改变用户输入的名字与把位结果。 */
+  var UNUSUAL_ROOTS = { "E#": 1, "B#": 1, "Fb": 1, "Cb": 1 };
+  /* 每个性质的构成音「字母步进」表，与 QUALITIES[q].t 逐项对应：
+     根音字母沿字母表前进的格数（大三度 = 2 格、纯五度 = 4 格、
+     减七和弦的七音 = 6 格、#9 / b9 同为九音 = 1 格……）。缺表时退回
+     GENERIC_STEPS 按半音距离估算 */
+  var SPELL_STEPS = {
+    "": [0,2,4], "maj": [0,2,4], "m": [0,2,4], "min": [0,2,4],
+    "5": [0,4],
+    "6": [0,2,4,5], "m6": [0,2,4,5],
+    "6/9": [0,2,4,5,1], "69": [0,2,4,5,1], "m6/9": [0,2,4,5,1],
+    "7": [0,2,4,6], "maj7": [0,2,4,6], "m7": [0,2,4,6],
+    "mmaj7": [0,2,4,6], "m(maj7)": [0,2,4,6],
+    "9": [0,2,4,6,1], "maj9": [0,2,4,6,1], "m9": [0,2,4,6,1],
+    "11": [0,4,6,1,3], "13": [0,2,4,6,5],
+    "add9": [0,2,4,1], "madd9": [0,2,4,1],
+    "dim": [0,2,4], "dim7": [0,2,4,6], "m7b5": [0,2,4,6],
+    "aug": [0,2,4], "+": [0,2,4], "#5": [0,2,4],
+    "7#5": [0,2,4,6], "maj7#5": [0,2,4,6],
+    "sus4": [0,3,4], "sus": [0,3,4], "sus2": [0,1,4],
+    "7sus4": [0,3,4,6], "7sus": [0,3,4,6], "9sus4": [0,3,4,6,1],
+    "7b9": [0,2,4,6,1], "7#9": [0,2,4,6,1],
+    "7b5": [0,2,4,6], "9b5": [0,2,4,6,1],
+    "m11": [0,2,4,6,1,3], "mmaj9": [0,2,4,6,1],
+    "9#11": [0,2,4,6,1,3], "7#11": [0,2,4,6,3],
+    "maj11": [0,2,4,6,1,3], "maj13": [0,2,4,6,1,3,5], "mmaj11": [0,2,4,6,1,3],
+    "alt": [0,2,6,1,1,4,5], "aug7": [0,2,4,6], "aug9": [0,2,4,6,1]
+  };
+  /* 等音名里用的显示后缀：增三和弦用 + 记号，其余用工具的常用后缀 */
+  var ENHARM_SUFFIX = { "aug": "+", "+": "+", "#5": "+", "maj": "",
+    "sus": "sus4", "7sus": "7sus4", "7#5": "aug7" };
+  function accStr(v){ return v === 2 ? "##" : v === 1 ? "#" : v === -1 ? "b" : v === -2 ? "bb" : ""; }
+  function accOfName(name){
+    var a = String(name || "").slice(1);
+    return a === "##" ? 2 : a === "#" ? 1 : a === "bb" ? -2 : a === "b" ? -1 : 0;
+  }
+  /* 按拼写逐个算构成音：返回 [{pc, letter, diff}]，diff 是该音相对
+     字母自然音的升降数（|diff| >= 2 即需要重升/重降） */
+  function spelledTones(rootLetter, rootPc, quality){
+    var def = QUALITIES[quality];
+    if (!def) return null;
+    var stepsArr = SPELL_STEPS[quality];
+    var li = LETTER_INDEX[rootLetter];
+    if (li === undefined) return null;
+    return def.t.map(function(off, i){
+      var steps = stepsArr ? stepsArr[i] : GENERIC_STEPS[off];
+      var letter = LETTERS[(li + steps) % 7];
+      var diff = ((rootPc + off - NOTE_PC[letter]) % 12 + 12) % 12;
+      if (diff > 6) diff -= 12;
+      return { pc: (rootPc + off) % 12, letter: letter, diff: diff };
+    });
+  }
+  /* 非标准拼写 → 标准拼写的等音和弦名；标准拼写或无干净候选时返回 null */
+  function enharmonicEquivalent(parsed){
+    if (!parsed) return null;
+    var orig = spelledTones(parsed.rootLetter, parsed.rootPc, parsed.quality);
+    if (!orig) return null;
+    var needsDouble = false;
+    orig.forEach(function(d){ if (Math.abs(d.diff) >= 2) needsDouble = true; });
+    var rootBad = needsDouble || !!UNUSUAL_ROOTS[parsed.rootName]
+      || Math.abs(accOfName(parsed.rootName)) >= 2;
+    var bassBad = false;
+    if (parsed.hasBass && parsed.bassName
+        && (UNUSUAL_ROOTS[parsed.bassName] || Math.abs(accOfName(parsed.bassName)) >= 2)) bassBad = true;
+    if (!rootBad && !bassBad) return null;
+    var best = null;
+    for (var li = 0; li < 7; li++){
+      var accs = [0, -1, 1];
+      for (var ai = 0; ai < 3; ai++){
+        var acc = accs[ai], letter = LETTERS[li];
+        var pc = ((NOTE_PC[letter] + acc) % 12 + 12) % 12;
+        if (pc !== parsed.rootPc) continue;
+        var cname = letter + accStr(acc);
+        if (UNUSUAL_ROOTS[cname]) continue;
+        var cd = spelledTones(letter, pc, parsed.quality);
+        var bad = false, sum = 0;
+        cd.forEach(function(d){ if (Math.abs(d.diff) >= 2) bad = true; sum += Math.abs(d.diff); });
+        if (bad) continue;
+        var score = sum * 10 + Math.abs(acc);
+        if (!best || score < best.score) best = { name: cname, score: score, diffs: cd };
+      }
+    }
+    if (!best) return null;
+    var suffix = Object.prototype.hasOwnProperty.call(ENHARM_SUFFIX, parsed.quality)
+      ? ENHARM_SUFFIX[parsed.quality] : parsed.quality;
+    var out = best.name + suffix;
+    var bassSpelling = null;
+    if (parsed.hasBass && parsed.bassPc !== parsed.rootPc){
+      for (var k = 0; k < best.diffs.length; k++){
+        if (best.diffs[k].pc === parsed.bassPc){
+          bassSpelling = best.diffs[k].letter + accStr(best.diffs[k].diff);
+          break;
+        }
+      }
+      if (!bassSpelling){
+        var tbl = best.name.indexOf("b") >= 0 ? FLAT_SPELL : SHARP_SPELL;
+        bassSpelling = tbl[parsed.bassPc];
+        if (UNUSUAL_ROOTS[bassSpelling]) bassSpelling = (tbl === FLAT_SPELL ? SHARP_SPELL : FLAT_SPELL)[parsed.bassPc];
+      }
+      out += "/" + bassSpelling;
+    }
+    if (best.name === parsed.rootName && bassSpelling === parsed.bassName) return null;
+    return out;
+  }
+  /* 把一行等音提示填进 elm：前缀文案 + 可点击的和弦名按钮（点击 =
+     用该标准拼写重新查找并载入，见 lookup UI 区的 gotoEnharmonic）；
+     没有等音提示时清空 */
+  function fillEnharmHint(elm, parsed){
+    if (!elm) return;
+    elm.innerHTML = "";
+    var name = enharmonicEquivalent(parsed);
+    if (!name) return;
+    elm.appendChild(document.createTextNode(t("enharmPrefix")));
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "enharm-link";
+    btn.textContent = name;
+    btn.setAttribute("aria-label", t("enharmPrefix") + name);
+    btn.addEventListener("click", function(){ gotoEnharmonic(name); });
+    elm.appendChild(btn);
+  }
+  /* 主编辑区（预览卡）的等音提示：跟随当前载入的和弦名，render 时刷新 */
+  function updateEditorEnharm(){
+    var elm = document.getElementById("editorEnharm");
+    if (!elm) return;
+    fillEnharmHint(elm, state.name ? parseChord(state.name) : null);
   }
 
   /* ============ chords-db: 第一层数据源（真人指法库） ============
@@ -2041,6 +2203,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   var lookupInput = document.getElementById("lookupInput");
   var lookupErr = document.getElementById("lookupErr");
   var lookupTitle = document.getElementById("lookupTitle");
+  var lookupEnharm = document.getElementById("lookupEnharm");
   var lookupResults = document.getElementById("lookupResults");
   /* 「-」记法切换（全局解析设置：只影响含「-」的和弦名；查找与批量
      解析都读 notationMode，工程文件会保存/还原它） */
@@ -2052,9 +2215,24 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
   }
   notationStandardBtn.addEventListener("click", function(){ if (notationMode !== "standard"){ notationMode = "standard"; setNotationUI(); } });
   notationJazzBtn.addEventListener("click", function(){ if (notationMode !== "jazz"){ notationMode = "jazz"; setNotationUI(); } });
+  /* 点等音提示里的和弦名 = 用该标准拼写重新查找并载入：查找框换成
+     这个名字、把位列表重查，主编辑区载入它的第一个把位，与手动输入
+     该名字查找后点第一个把位一致 */
+  function gotoEnharmonic(name){
+    lookupInput.value = name;
+    runLookup();
+    var parsed = parseChord(name);
+    if (!parsed) return;
+    var vs = getVoicings(parsed, 0, { all: true });
+    if (!vs.length) return;
+    editTarget = null;
+    loadIntoEditor(name, vs[0].frets, vs[0].start, vs[0].fingers);
+    document.querySelector(".preview-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
   function runLookup(){
     var raw = canonicalChordName(lookupInput.value);
     lookupResults.innerHTML = ""; lookupTitle.textContent = "";
+    if (lookupEnharm) lookupEnharm.innerHTML = "";
     lookupErr.className = "lookup-err"; lookupErr.textContent = "";
     if (!raw) return;
     var parsed = parseChord(raw);
@@ -2063,6 +2241,7 @@ var CHORDS_DB = {"0|major|":["x32010.1.032010.","x13331.3.012341.1","xx1114.5.00
       lookupErr.className = "lookup-err show";
       return;
     }
+    fillEnharmHint(lookupEnharm, parsed);
     var vs = getVoicings(parsed, 0, { all: true });
     if (!vs.length){
       lookupErr.textContent = fmt("lookupNone", { raw: raw });
